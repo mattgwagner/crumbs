@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crumbs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8D%AA%3C/text%3E%3C/svg%3E">
+<style>
+:root{--s:1;--ink:#4a2a16;--cream:#fff6e8;--gold:#ffc94d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#a86c3d;color:var(--ink);font-family:ui-rounded,"Nunito","Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+canvas.eating{cursor:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+#ui>#top,#ui>.bar,#ui>#toast,#ui>#eatInfo{pointer-events:none}
+#top>*,.bar>*{pointer-events:auto}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:800;font-size:calc(var(--s)*25px);color:var(--ink);background:var(--gold);border:0;border-radius:calc(var(--s)*16px);padding:.42em .9em;cursor:pointer;box-shadow:0 calc(var(--s)*5px) 0 #b8841a;transition:transform .08s,filter .1s;white-space:nowrap}
+button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #b8841a}
+button:disabled{opacity:.5;cursor:default}
+button.alt{background:#fff6e8;box-shadow:0 calc(var(--s)*5px) 0 #c9a57a}
+button.green{background:#7fdc8f;box-shadow:0 calc(var(--s)*5px) 0 #3c9a52}
+button.glow{animation:glow 1s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 calc(var(--s)*22px) #fff6a0,0 calc(var(--s)*5px) 0 #3c9a52}}
+.pill{background:#fff6e8;border-radius:999px;padding:.22em .8em;font-weight:900;font-size:calc(var(--s)*24px);box-shadow:0 3px 0 #0002;white-space:nowrap}
+.card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--cream);border:calc(var(--s)*5px) solid #e2a04a;border-radius:calc(var(--s)*30px);padding:calc(var(--s)*28px);text-align:center;width:calc(var(--s)*820px);max-height:94vh;overflow:auto;box-shadow:0 20px 60px #0006}
+.card.free{transform:none}
+.card.wide{width:calc(var(--s)*1080px)}
+.card h1{font-size:calc(var(--s)*96px);margin:0;color:#e0602f;text-shadow:0 calc(var(--s)*6px) 0 #f2c27a;letter-spacing:.02em;line-height:1}
+.card h2{font-size:calc(var(--s)*46px);margin:0 0 .2em;color:#e0602f}
+.card p{font-size:calc(var(--s)*26px);line-height:1.35;margin:.35em 0 .6em}
+.card p.sub{font-weight:900;color:#b0703a;margin-top:.2em}
+.card p.who{color:#8a5a2c;font-weight:800}
+.card p.small{font-size:calc(var(--s)*22px);color:#8a5a2c}
+.row{display:flex;gap:calc(var(--s)*14px);justify-content:center;flex-wrap:wrap;margin-top:.4em}
+#top{position:absolute;top:calc(var(--s)*12px);left:calc(var(--s)*16px);right:calc(var(--s)*16px);display:flex;gap:calc(var(--s)*12px);align-items:center}
+#top .sp{flex:1}
+#top button{padding:.25em .6em;font-size:calc(var(--s)*22px)}
+.bar{position:absolute;display:flex;flex-wrap:wrap;gap:calc(var(--s)*12px);justify-content:center;align-items:center}
+.bar .pill{flex-basis:100%;text-align:center}
+.bar button{padding:.42em .7em}
+#foodGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(var(--s)*14px);margin:.7em 0 .3em}
+#foodGrid button{display:flex;flex-direction:column;align-items:center;gap:.1em;padding:.4em .2em;font-size:calc(var(--s)*22px);background:#fff;box-shadow:0 calc(var(--s)*5px) 0 #d9b88f}
+#foodGrid button .e{font-size:calc(var(--s)*58px);line-height:1.1}
+#foodGrid button.locked .e{filter:grayscale(1);opacity:.45}
+#foodGrid button.locked{color:#a58866}
+#bubble{position:absolute;background:#fff;border:calc(var(--s)*5px) solid var(--ink);border-radius:calc(var(--s)*28px);padding:calc(var(--s)*14px) calc(var(--s)*22px);font-size:calc(var(--s)*26px);font-weight:800;line-height:1.3;text-align:center;box-shadow:0 8px 24px #0003}
+#bubble::after{content:"";position:absolute;bottom:calc(var(--s)*-30px);left:52%;border:calc(var(--s)*15px) solid transparent;border-top:calc(var(--s)*22px) solid var(--ink)}
+#bubble .nm{font-size:.8em;color:#b0703a;display:block}
+#bubble .big{font-size:1.18em;display:block;margin:.1em 0}
+#bubble .w{font-size:.78em;color:#8a5a2c;display:block}
+#bubble .help{font-size:.82em;color:#2f6fb3;display:block;margin-top:.3em}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-weight:900;line-height:1.02;margin:0 .12em;color:#d9480f;font-size:1.25em}
+.fr b{border-bottom:calc(var(--s)*4px) solid currentColor;padding:0 .15em}
+.fr i{font-style:normal}
+.pill .fr{font-size:1em}
+#eatInfo{position:absolute;text-align:center;color:#fff6e8;text-shadow:0 3px 0 #0005}
+#eatName{font-size:calc(var(--s)*58px);font-weight:900}
+#eatInfo p{font-size:calc(var(--s)*26px);font-weight:800;margin:.3em 0}
+#toast{position:absolute;left:50%;top:calc(var(--s)*80px);transform:translateX(-50%);background:#fff6e8;border:calc(var(--s)*4px) solid #e2a04a;border-radius:999px;padding:.3em 1em;font-size:calc(var(--s)*30px);font-weight:900;white-space:nowrap;box-shadow:0 10px 30px #0004;animation:pop .4s ease-out}
+@keyframes pop{0%{transform:translateX(-50%) scale(.3);opacity:0}70%{transform:translateX(-50%) scale(1.1)}100%{transform:translateX(-50%)}}
+#plList{display:flex;flex-direction:column;gap:calc(var(--s)*10px);margin:.4em auto 1em;max-width:calc(var(--s)*520px)}
+.plRow{display:flex;gap:calc(var(--s)*10px);align-items:center}
+.plRow .pick{flex:1}
+.plRow .pick.on{background:#7fdc8f;box-shadow:0 5px 0 #3c9a52}
+#plName{font:inherit;font-size:calc(var(--s)*28px);padding:.35em .7em;border-radius:calc(var(--s)*14px);border:calc(var(--s)*3px) solid #e2a04a;width:calc(var(--s)*340px);background:#fff;color:var(--ink)}
+.bigE{font-size:calc(var(--s)*80px);display:inline-block;line-height:1.1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="top">
+    <span class="pill" id="hudName" hidden></span>
+    <span class="pill" id="hudHappy" hidden></span>
+    <span class="sp"></span>
+    <button class="alt" id="menuBtn" hidden>🍽️ Menu</button>
+    <button class="alt" id="soundBtn" aria-label="Sound">🔊</button>
+  </div>
+
+  <section id="sTitle" class="card free" hidden>
+    <h1>Crumbs</h1>
+    <p class="sub">A very crunchy snack table</p>
+    <p>Crunch, munch and slurp your way through pizza, cookies, cake and more. Hungry guests are waiting for their share!</p>
+    <p id="titleWho" class="who"></p>
+    <div class="row">
+      <button id="playBtn" class="green">😋 Let's eat!</button>
+      <button id="whoBtn" class="alt">Who am I?</button>
+    </div>
+  </section>
+
+  <section id="sWho" class="card" hidden>
+    <h2>Who am I?</h2>
+    <div id="plList"></div>
+    <div class="row">
+      <input id="plName" maxlength="12" placeholder="Type your name" autocomplete="off">
+      <button id="plAdd" class="green">Add me</button>
+    </div>
+    <div class="row"><button id="whoBack" class="alt">◀ Back</button></div>
+  </section>
+
+  <section id="sMenu" class="card wide" hidden>
+    <h2>What's for snack?</h2>
+    <p id="menuStats" class="who"></p>
+    <div class="row">
+      <button id="guestsBtn" class="green">🙋 Hungry guests</button>
+      <button id="giantBtn">🍪 The Giant Cookie</button>
+    </div>
+    <div id="foodGrid"></div>
+    <p id="menuTip" class="small"></p>
+  </section>
+
+  <div id="eatInfo" hidden><div id="eatName"></div><p>Click to take a bite.</p><p>Hold the mouse down and<br>move it around to munch!</p></div>
+  <div id="bubble" hidden></div>
+  <div id="eatBar" class="bar" hidden>
+    <button id="freshBtn" class="alt">🔁 Another one</button>
+    <button id="nextFoodBtn">▶ Next food</button>
+  </div>
+  <div id="guestBar" class="bar" hidden>
+    <span class="pill" id="plateCount"></span>
+    <button id="helpBtn" class="alt">🤔 Help</button>
+    <button id="restartBtn" class="alt">🔁 Start over</button>
+    <button id="serveBtn" class="green">🍽️ Here you go!</button>
+  </div>
+  <div id="resultBar" class="bar" hidden>
+    <button id="againBtn" class="alt">🔁 Try again</button>
+    <button id="nextGuestBtn" class="green">▶ Next guest</button>
+  </div>
+  <div id="giantBar" class="bar" hidden><span class="pill" id="giantLeft"></span></div>
+
+  <section id="sGiantDone" class="card" hidden>
+    <span class="bigE">🍪😋</span>
+    <h2>You ate the WHOLE thing!</h2>
+    <p>A cookie bigger than the screen, gone. Every last crumb.</p>
+    <div class="row">
+      <button id="giantAgain" class="alt">🍪 Another giant one</button>
+      <button id="giantMenu" class="green">🍽️ Menu</button>
+    </div>
+  </section>
+
+  <div id="toast" hidden></div>
+</div>
+
+<script>
+"use strict";
+const QS = new URLSearchParams(location.search);
+const TEST = QS.has("test"), DEBUG = QS.has("debug") || TEST;
+const PFX = TEST ? "crumbs.test." : "crumbs.";
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const TAU = Math.PI * 2;
+const easeOutBack = x => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+// ---------- Fraction words ----------
+const NUMW = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const DENW = { 2: ["half", "halves"], 3: ["third", "thirds"], 4: ["fourth", "fourths"], 5: ["fifth", "fifths"], 6: ["sixth", "sixths"], 8: ["eighth", "eighths"], 9: ["ninth", "ninths"], 10: ["tenth", "tenths"], 12: ["twelfth", "twelfths"] };
+const frWords = (n, d) => (d === 2 && n === 1) ? "one half" : NUMW[n] + " " + DENW[d][n === 1 ? 0 : 1];
+const FR = (n, d) => `<span class="fr"><b>${n}</b><i>${d}</i></span>`;
+
+// ---------- Save ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(PFX + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch { } },
+  del(k) { try { localStorage.removeItem(PFX + k); } catch { } },
+};
+let roster = store.get("players", { list: [], last: null });
+let me = null, save = null;
+const blankSave = () => ({ happy: 0, served: 0, plates: 0, bites: 0, giant: 0 });
+function loadPlayer(id) {
+  me = roster.list.find(p => p.id === id) || null;
+  save = me ? Object.assign(blankSave(), store.get("v1." + id, {})) : null;
+  if (me) { roster.last = id; store.set("players", roster); }
+}
+const persist = () => { if (me) store.set("v1." + me.id, save); };
+if (roster.last) loadPlayer(roster.last);
+
+// ---------- Sound: every sound is built from noise and oscillators, no files ----------
+let AC = null, soundOn = store.get("sound", true);
+const SFXLOG = [];
+function ac() { if (TEST) return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (AC && AC.state === "suspended") AC.resume().catch(() => { }); return AC; }
+const NOISE = new WeakMap(), OUTS = new WeakMap();
+function noiseBuf(a) {
+  let b = NOISE.get(a);
+  if (!b) { b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; NOISE.set(a, b); }
+  return b;
+}
+// One soft compressor per context so a burst of crunches never clips.
+function outFor(a) {
+  let o = OUTS.get(a);
+  if (!o) { const comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .12; o = a.createGain(); o.gain.value = .85; o.connect(comp).connect(a.destination); OUTS.set(a, o); }
+  return o;
+}
+function nz(a, o, t, d, { type = "bandpass", f = 1000, f2 = 0, Q = 1, vol = .2, att = .003 } = {}) {
+  const s = a.createBufferSource(); s.buffer = noiseBuf(a);
+  const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + d); fl.Q.value = Q;
+  const g = a.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  s.connect(fl).connect(g).connect(o); s.start(t, Math.random() * 1.5, d + .05);
+}
+function os(a, o, t, d, f, { type = "sine", f2 = 0, vol = .1, att = .005, vib = 0 } = {}) {
+  const x = a.createOscillator(), g = a.createGain();
+  x.type = type; x.frequency.setValueAtTime(f, t); if (f2) x.frequency.exponentialRampToValueAtTime(f2, t + d);
+  if (vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib; lg.gain.value = f * .12; l.connect(lg).connect(x.frequency); l.start(t); l.stop(t + d + .05); }
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  x.connect(g).connect(o); x.start(t); x.stop(t + d + .05);
+}
+const SND = {
+  crunch(a, o, t, p = 1) {
+    let tt = t; const n = ri(6, 9);
+    for (let k = 0; k < n; k++) { nz(a, o, tt, rnd(.018, .05), { f: rnd(1500, 4200) * p, Q: rnd(.7, 1.6), vol: rnd(.25, .5) }); tt += rnd(.012, .034); }
+    nz(a, o, t, .09, { type: "lowpass", f: 420 * p, vol: .35 });
+    os(a, o, t, .07, 150 * p, { f2: 70, vol: .16 });
+  },
+  flaky(a, o, t, p = 1) {
+    let tt = t;
+    for (let k = 0; k < 11; k++) { nz(a, o, tt, rnd(.01, .03), { f: rnd(3000, 6500) * p, Q: rnd(.8, 2), vol: rnd(.15, .32) }); tt += rnd(.008, .022); }
+    nz(a, o, t, .08, { type: "lowpass", f: 500 * p, vol: .22 });
+  },
+  squish(a, o, t, p = 1, v = 1) {
+    nz(a, o, t, .26, { type: "lowpass", f: 300 * p, f2: 1500 * p, Q: 7, vol: .34 * v, att: .03 });
+    nz(a, o, t + .11, .2, { type: "lowpass", f: 1400 * p, f2: 260, Q: 5, vol: .22 * v, att: .02 });
+    os(a, o, t, .22, 190 * p, { f2: 85, vol: .1 * v, att: .02 });
+  },
+  cheesy(a, o, t, p = 1) { SND.squish(a, o, t, p * 1.1, .75); nz(a, o, t + .015, .05, { f: 2600 * p, vol: .14 }); },
+  soft(a, o, t, p = 1) { SND.squish(a, o, t, p * 1.3, .7); nz(a, o, t, .09, { type: "lowpass", f: 900 * p, vol: .16 }); },
+  snap(a, o, t, p = 1) {
+    nz(a, o, t, .025, { type: "highpass", f: 2500, vol: .6, att: .001 });
+    os(a, o, t, .05, 2100 * p, { type: "triangle", f2: 1400 * p, vol: .1, att: .001 });
+    for (let k = 0; k < 3; k++) nz(a, o, t + .035 + k * .025, .03, { f: rnd(1500, 3000) * p, vol: .16 });
+  },
+  slurp(a, o, t, p = 1) {
+    nz(a, o, t, .4, { f: 450 * p, f2: 2600 * p, Q: 6, vol: .8, att: .07 });
+    nz(a, o, t + .02, .12, { type: "lowpass", f: 700, vol: .16 });
+    for (let k = 0; k < 4; k++) nz(a, o, t + k * .02, .03, { f: rnd(2500, 4500), vol: .14 });
+  },
+  chew(a, o, t, p = 1) {
+    for (let k = 0; k < 2; k++) { nz(a, o, t + k * .17, .13, { type: "lowpass", f: 650 * p, f2: 340, Q: 2, vol: .4, att: .02 }); os(a, o, t + k * .17, .1, 120 * p, { f2: 80, vol: .07, att: .02 }); }
+  },
+  bigcrunch(a, o, t, p = 1) { SND.crunch(a, o, t, .8 * p); SND.crunch(a, o, t + .07, .68 * p); os(a, o, t, .12, 90, { f2: 45, vol: .28 }); },
+  gulp(a, o, t, p = 1) { os(a, o, t, .14, 380 * p, { f2: 150, vol: .2, att: .01 }); nz(a, o, t, .1, { type: "lowpass", f: 500, vol: .1 }); },
+  air(a, o, t) { os(a, o, t, .025, 2400, { type: "square", vol: .05, att: .001 }); os(a, o, t + .06, .025, 2200, { type: "square", vol: .05, att: .001 }); },
+  whoosh(a, o, t) { nz(a, o, t, .42, { f: 300, f2: 1700, Q: 1.2, vol: .12, att: .16 }); },
+  sweep(a, o, t) { nz(a, o, t, .45, { type: "highpass", f: 2600, vol: .07, att: .12 }); },
+  clean(a, o, t) { [1320, 1760, 2093, 2637].forEach((f, i) => os(a, o, t + i * .07, .16, f, { vol: .07 })); },
+  yum(a, o, t) { [523, 659, 784, 1046].forEach((f, i) => os(a, o, t + i * .09, .22, f, { type: "triangle", vol: .12 })); os(a, o, t + .4, .45, 300, { vol: .06, vib: 7 }); },
+  hmm(a, o, t) { os(a, o, t, .28, 300, { type: "triangle", f2: 270, vol: .1 }); os(a, o, t + .3, .35, 270, { type: "triangle", f2: 340, vol: .1 }); },
+  click(a, o, t) { os(a, o, t, .05, 660, { type: "square", vol: .04, att: .002 }); },
+  unlock(a, o, t) { [784, 988, 1175, 1568].forEach((f, i) => os(a, o, t + i * .08, .2, f, { type: "triangle", vol: .12 })); },
+  burp(a, o, t) { os(a, o, t, .55, 96, { type: "sawtooth", f2: 68, vol: .12, att: .04, vib: 11 }); nz(a, o, t, .5, { type: "lowpass", f: 320, vol: .22, att: .04 }); },
+};
+function sfx(name, p = 1, delay = 0) {
+  SFXLOG.push(name); if (SFXLOG.length > 300) SFXLOG.shift();
+  if (!soundOn || TEST || screen === "title") return;
+  const a = ac(); if (!a) return;
+  try { SND[name](a, outFor(a), a.currentTime + .005 + delay, p); } catch { }
+}
+
+// ---------- Canvas helpers ----------
+function newCanvas(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
+const PROBE = newCanvas(1, 1).getContext("2d");
+function circle(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); }
+function blobPath(c, x, y, r, j, k = 36) {
+  c.beginPath(); const ph = rnd(0, 9);
+  for (let i = 0; i <= k; i++) { const a = i / k * TAU, rr = r * (1 + j * Math.sin(a * 5 + ph) * .6 + j * Math.sin(a * 11 + ph * 2) * .4); const x2 = x + Math.cos(a) * rr, y2 = y + Math.sin(a) * rr; i ? c.lineTo(x2, y2) : c.moveTo(x2, y2); }
+  c.closePath();
+}
+const circPath = (x, y, r) => { const p = new Path2D(); p.arc(x, y, r, 0, TAU); return p; };
+const rrPath = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
+function radial(c, x, y, r0, r1, stops) { const g = c.createRadialGradient(x, y, r0, x, y, r1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; }
+
+// ---------- Food art (local coordinates) ----------
+function pep(c, x, y, r) {
+  circle(c, x, y, r); c.fillStyle = radial(c, x - r * .3, y - r * .3, r * .1, r * 1.1, [[0, "#dc553c"], [1, "#9a2216"]]); c.fill();
+  c.fillStyle = "rgba(90,10,5,.35)"; for (let i = 0; i < 5; i++) { circle(c, x + rnd(-.5, .5) * r, y + rnd(-.5, .5) * r, r * rnd(.07, .14)); c.fill(); }
+  c.strokeStyle = "rgba(120,20,10,.6)"; c.lineWidth = 2; circle(c, x, y, r); c.stroke();
+  c.fillStyle = "rgba(255,255,255,.25)"; c.beginPath(); c.ellipse(x - r * .35, y - r * .4, r * .3, r * .14, -.6, 0, TAU); c.fill();
+}
+function leaf(c, x, y, s, a, col = "#3f8f3a") {
+  c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -s * .7, s, 0); c.quadraticCurveTo(0, s * .7, -s, 0);
+  c.fillStyle = col; c.fill(); c.strokeStyle = "rgba(0,0,0,.2)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-s * .8, 0); c.lineTo(s * .8, 0); c.stroke(); c.restore();
+}
+function drawPizza(c, cx, cy, R, parts) {
+  blobPath(c, cx, cy, R, .012, 70); c.fillStyle = radial(c, cx, cy, R * .75, R, [[0, "#f0c074"], [.7, "#e2a052"], [1, "#b66a2c"]]); c.fill();
+  for (let i = 0; i < 36; i++) { const a = rnd(0, TAU), r = R * rnd(.9, .97); c.fillStyle = `rgba(250,222,160,${rnd(.3, .7)})`; c.beginPath(); c.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd(6, 14), rnd(3, 7), a + Math.PI / 2, 0, TAU); c.fill(); }
+  circle(c, cx, cy, R * .86); c.fillStyle = "#c2381f"; c.fill();
+  blobPath(c, cx, cy, R * .82, .05, 48); c.fillStyle = radial(c, cx - R * .2, cy - R * .2, R * .1, R * .9, [[0, "#ffe486"], [1, "#f0bf4c"]]); c.fill();
+  for (let i = 0; i < 50; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R * .76; c.fillStyle = i < 32 ? `rgba(255,246,190,${rnd(.35, .7)})` : `rgba(205,130,45,${rnd(.25, .45)})`; c.beginPath(); c.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd(6, 20), rnd(4, 12), rnd(0, 3), 0, TAU); c.fill(); }
+  for (const p of parts) { const m = (p.a + p.b) / 2; pep(c, cx + Math.cos(m) * R * .6, cy + Math.sin(m) * R * .6, R * .095); if (parts.length <= 6) pep(c, cx + Math.cos(m + .15) * R * .3, cy + Math.sin(m + .15) * R * .3, R * .08); }
+  for (let i = 0; i < 6; i++) { const a = rnd(0, TAU), r = rnd(.2, .72) * R; leaf(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd(10, 15), rnd(0, TAU)); }
+}
+function strawberry(c, x, y, s, a) {
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.beginPath(); c.moveTo(0, s); c.bezierCurveTo(-s * 1.1, s * .2, -s * .9, -s * .8, 0, -s * .6); c.bezierCurveTo(s * .9, -s * .8, s * 1.1, s * .2, 0, s);
+  c.fillStyle = radial(c, -s * .2, -s * .2, 1, s * 1.2, [[0, "#ff6b6b"], [1, "#c9162c"]]); c.fill();
+  c.fillStyle = "#ffe08a"; for (let i = 0; i < 7; i++) { c.beginPath(); c.ellipse(rnd(-.5, .5) * s, rnd(-.4, .6) * s, 1.8, 2.8, 0, 0, TAU); c.fill(); }
+  for (let i = -1; i <= 1; i++) leaf(c, i * s * .3, -s * .7, s * .35, -Math.PI / 2 + i * .6, "#4caf50");
+  c.restore();
+}
+function drawCake(c, cx, cy, R, parts) {
+  c.fillStyle = "#c9875e"; circle(c, cx, cy + 20, R); c.fill();
+  c.fillStyle = "#eaa6bd"; circle(c, cx, cy + 9, R); c.fill();
+  circle(c, cx, cy, R); c.fillStyle = radial(c, cx - R * .25, cy - R * .25, R * .1, R, [[0, "#fff4f8"], [1, "#f6bdd2"]]); c.fill();
+  for (let k = 0; k < 40; k++) { const a = k / 40 * TAU, x = cx + Math.cos(a) * R * .925, y = cy + Math.sin(a) * R * .925; c.fillStyle = "#e48fb0"; circle(c, x + 1, y + 3, R * .052); c.fill(); c.fillStyle = "#fff"; circle(c, x, y, R * .05); c.fill(); }
+  const SPR = ["#ff6b6b", "#4dabf7", "#ffd43b", "#69db7c", "#cc5de8", "#fff"];
+  c.lineCap = "round"; c.lineWidth = 5;
+  for (let i = 0; i < 80; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R * .8, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, b = rnd(0, TAU); c.strokeStyle = pick(SPR); c.beginPath(); c.moveTo(x - Math.cos(b) * 6, y - Math.sin(b) * 6); c.lineTo(x + Math.cos(b) * 6, y + Math.sin(b) * 6); c.stroke(); }
+  for (const p of parts) { const m = (p.a + p.b) / 2; strawberry(c, cx + Math.cos(m) * R * .62, cy + Math.sin(m) * R * .62, R * .085, m + Math.PI / 2); }
+  c.fillStyle = "#fff"; circle(c, cx, cy, R * .1); c.fill(); c.fillStyle = "#e0303f"; circle(c, cx, cy - 3, R * .055); c.fill();
+}
+function drawPie(c, cx, cy, R) {
+  c.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, r = R * (1 + .028 * Math.cos(i * Math.PI / 2)); i ? c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : c.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+  c.fillStyle = radial(c, cx, cy, R * .8, R * 1.03, [[0, "#f0c174"], [1, "#c27c34"]]); c.fill();
+  circle(c, cx, cy, R * .85); c.fillStyle = "#86203d"; c.fill();
+  for (let i = 0; i < 60; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R * .82; c.fillStyle = `rgba(${ri(170, 210)},${ri(30, 60)},${ri(70, 100)},.8)`; circle(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd(8, 16)); c.fill(); }
+  c.save(); circle(c, cx, cy, R * .86); c.clip();
+  for (const rot of [Math.PI / 4, -Math.PI / 4]) {
+    c.save(); c.translate(cx, cy); c.rotate(rot);
+    for (let d = -R; d <= R; d += R / 3.4) { c.fillStyle = "#c98a3c"; c.fillRect(d - 15, -R, 34, 2 * R); c.fillStyle = "#efc176"; c.fillRect(d - 15, -R, 30, 2 * R); c.fillStyle = "rgba(255,240,200,.5)"; c.fillRect(d - 9, -R, 6, 2 * R); }
+    c.restore();
+  }
+  c.restore();
+  c.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 70; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R; circle(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd(1, 2.2)); c.fill(); }
+}
+function drawCookie(c, x, y, r) {
+  blobPath(c, x, y, r, r > 400 ? .02 : .05, r > 400 ? 160 : 28); c.fillStyle = radial(c, x - r * .2, y - r * .2, r * .1, r, [[0, "#f0be78"], [.75, "#dca157"], [1, "#b97934"]]); c.fill();
+  c.strokeStyle = "rgba(140,80,30,.35)"; c.lineWidth = Math.max(1.5, r * .03); c.stroke();
+  c.strokeStyle = "rgba(150,90,40,.3)"; c.lineWidth = Math.max(1, r * .025);
+  for (let i = 0; i < 4; i++) { const a = rnd(0, TAU), d = rnd(.2, .7) * r; c.beginPath(); c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); c.lineTo(x + Math.cos(a + .3) * (d + r * .2), y + Math.sin(a + .3) * (d + r * .2)); c.stroke(); }
+  if (r > 400) { for (let i = 0; i < 900; i++) { const a2 = rnd(0, TAU), d2 = Math.sqrt(Math.random()) * r * .92; c.fillStyle = Math.random() < .5 ? "rgba(255,230,170,.35)" : "rgba(150,85,30,.18)"; circle(c, x + Math.cos(a2) * d2, y + Math.sin(a2) * d2, rnd(4, 14)); c.fill(); } }
+  const big = r > 400, n = big ? 420 : Math.round(clamp(r / 8, 6, 130));
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, TAU), d = Math.sqrt(Math.random()) * r * .8, s = big ? rnd(16, 34) : r * rnd(.08, .13), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    c.beginPath(); const nv = big ? 9 : 6; for (let k = 0; k < nv; k++) { const b = k / nv * TAU, rr = s * rnd(.75, 1.12); k ? c.lineTo(px + Math.cos(b) * rr, py + Math.sin(b) * rr) : c.moveTo(px + Math.cos(b) * rr, py + Math.sin(b) * rr); }
+    c.closePath(); c.fillStyle = "#4a2716"; c.fill(); c.fillStyle = "rgba(140,90,60,.6)"; circle(c, px - s * .3, py - s * .3, s * .28); c.fill();
+  }
+}
+function drawChocSquare(c, x, y, cell) {
+  const s = cell - 10, x0 = x - s / 2, y0 = y - s / 2;
+  c.fillStyle = "#4a2715"; c.beginPath(); c.roundRect(x0, y0, s, s, 10); c.fill();
+  const g = c.createLinearGradient(x0, y0, x0 + s, y0 + s); g.addColorStop(0, "#7d482b"); g.addColorStop(1, "#5a311c");
+  c.fillStyle = g; c.beginPath(); c.roundRect(x0 + 12, y0 + 12, s - 24, s - 24, 7); c.fill();
+  c.lineWidth = 4; c.strokeStyle = "rgba(255,215,175,.28)"; c.beginPath(); c.moveTo(x0 + 6, y0 + s - 8); c.lineTo(x0 + 6, y0 + 6); c.lineTo(x0 + s - 8, y0 + 6); c.stroke();
+  c.strokeStyle = "rgba(20,5,0,.35)"; c.beginPath(); c.moveTo(x0 + s - 5, y0 + 8); c.lineTo(x0 + s - 5, y0 + s - 5); c.lineTo(x0 + 8, y0 + s - 5); c.stroke();
+}
+function drawMelon(c, cx, cy, R, parts) {
+  const half = r => { c.beginPath(); c.arc(cx, cy, r, Math.PI, TAU); c.closePath(); };
+  half(R); c.fillStyle = "#2f7d32"; c.fill();
+  half(R - 11); c.fillStyle = "#8cc96b"; c.fill();
+  half(R - 21); c.fillStyle = "#eef5cf"; c.fill();
+  half(R - 30); c.fillStyle = radial(c, cx, cy, R * .1, R, [[0, "#ff6f7d"], [.85, "#f0414f"], [1, "#e23246"]]); c.fill();
+  c.fillStyle = "rgba(255,255,255,.12)"; for (let i = 0; i < 30; i++) { const a = rnd(Math.PI * 1.05, Math.PI * 1.95), r = rnd(.15, .85) * R; c.beginPath(); c.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd(6, 14), rnd(2, 4), a, 0, TAU); c.fill(); }
+  for (const p of parts) for (const [f, da] of [[.42, -.05], [.6, .07], [.76, -.04]]) {
+    const m = (p.a + p.b) / 2 + da * (6 / parts.length), x = cx + Math.cos(m) * R * f, y = cy + Math.sin(m) * R * f;
+    c.save(); c.translate(x, y); c.rotate(m + Math.PI / 2); c.fillStyle = "#1d1612"; c.beginPath(); c.ellipse(0, 0, 6, 11, 0, 0, TAU); c.fill(); c.fillStyle = "rgba(255,255,255,.5)"; c.beginPath(); c.ellipse(-2, -3, 1.6, 3, 0, 0, TAU); c.fill(); c.restore();
+  }
+}
+const ICING = ["#ff8fc0", "#6b3a22", "#fff3e0", "#8fd3ff", "#ffd34d", "#c39bff"];
+function drawDonut(c, x, y, r, i) {
+  c.beginPath(); c.arc(x, y, r, 0, TAU); c.arc(x, y, r * .3, 0, TAU, true);
+  c.fillStyle = radial(c, x, y, r * .3, r, [[0, "#c88742"], [.5, "#ebb46c"], [1, "#c2803c"]]); c.fill();
+  const ic = ICING[i % ICING.length];
+  c.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * TAU, rr = r * (.86 + .05 * Math.sin(a * 7 + i)); k ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  c.closePath(); c.arc(x, y, r * .38, 0, TAU, true); c.fillStyle = ic; c.fill();
+  c.lineCap = "round"; c.lineWidth = Math.max(3, r * .06);
+  for (let k = 0; k < 16; k++) { const a = rnd(0, TAU), d = rnd(.48, .8) * r, b = rnd(0, TAU), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; c.strokeStyle = pick(["#ff6b6b", "#4dabf7", "#ffd43b", "#69db7c", "#fff", "#cc5de8"].filter(s => s !== ic)); c.beginPath(); c.moveTo(px - Math.cos(b) * r * .06, py - Math.sin(b) * r * .06); c.lineTo(px + Math.cos(b) * r * .06, py + Math.sin(b) * r * .06); c.stroke(); }
+  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = r * .07; c.beginPath(); c.arc(x, y, r * .66, Math.PI * 1.1, Math.PI * 1.45); c.stroke();
+}
+function drawMaki(c, x, y, cell, i) {
+  const r = cell * .46;
+  circle(c, x, y, r); c.fillStyle = "#1c2a22"; c.fill();
+  c.strokeStyle = "rgba(160,200,170,.25)"; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r * .9, Math.PI * 1.1, Math.PI * 1.5); c.stroke();
+  circle(c, x, y, r * .8); c.fillStyle = "#fbf8f0"; c.fill();
+  c.fillStyle = "#e6e0d0"; for (let k = 0; k < 28; k++) { const a = rnd(0, TAU), d = rnd(.4, .76) * r; c.beginPath(); c.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d, 4, 2.2, rnd(0, 3), 0, TAU); c.fill(); }
+  const f = ["#ff8a5b", "#e2364f", "#7cc36b"][i % 3];
+  circle(c, x, y, r * .36); c.fillStyle = f; c.fill();
+  if (i % 3 === 0) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 2.5; for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(x - r * .25, y + k * r * .14 - 4); c.lineTo(x + r * .25, y + k * r * .14 + 4); c.stroke(); } }
+  if (i % 3 === 2) { c.fillStyle = "#c5e88a"; circle(c, x, y, r * .18); c.fill(); }
+}
+const CUP = ["#ffc2d4", "#bde0fe", "#c7f0bd", "#ffe5a3"], FROST = ["#fff0f6", "#ffd6e7", "#d0bfff", "#b2f2bb", "#ffe8cc"];
+function drawCupcake(c, x, y, cell, i) {
+  const r = cell * .45;
+  circle(c, x, y, r); c.fillStyle = CUP[i % CUP.length]; c.fill();
+  c.strokeStyle = "rgba(0,0,0,.12)"; c.lineWidth = 2; for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; c.beginPath(); c.moveTo(x + Math.cos(a) * r * .7, y + Math.sin(a) * r * .7); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke(); }
+  const fc = FROST[(i * 3) % FROST.length];
+  for (let k = 0; k < 26; k++) { const t = k / 26, a = t * TAU * 2.2, d = r * .55 * (1 - t * .85), s = r * (.3 - t * .17); c.fillStyle = "rgba(0,0,0,.08)"; circle(c, x + Math.cos(a) * d + 2, y + Math.sin(a) * d + 3, s); c.fill(); c.fillStyle = fc; circle(c, x + Math.cos(a) * d, y + Math.sin(a) * d, s); c.fill(); }
+  c.fillStyle = "rgba(255,255,255,.6)"; circle(c, x - r * .2, y - r * .25, r * .08); c.fill();
+  circle(c, x + r * .04, y + r * .02, r * .15); c.fillStyle = radial(c, x - r * .02, y - r * .04, 1, r * .16, [[0, "#ff6b6b"], [1, "#b5172b"]]); c.fill();
+  c.strokeStyle = "#5c8a2e"; c.lineWidth = 3; c.beginPath(); c.moveTo(x + r * .08, y - r * .1); c.quadraticCurveTo(x + r * .2, y - r * .3, x + r * .32, y - r * .28); c.stroke();
+}
+
+// ---------- Food builders ----------
+const GRIDS = { 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 10: [5, 2], 12: [4, 3] };
+function wedgeParts(cx, cy, R, n, a0, span = TAU, pathR = R + 4) {
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    const a = a0 + span * i / n, b = a0 + span * (i + 1) / n, m = (a + b) / 2, p = new Path2D();
+    p.moveTo(cx, cy); p.arc(cx, cy, pathR, a, b); p.closePath();
+    parts.push({ path: p, c: { x: cx + Math.cos(m) * R * .6, y: cy + Math.sin(m) * R * .6 }, area: R * R * (b - a) / 2, a, b });
+  }
+  return parts;
+}
+function cutWedges(c, cx, cy, R, parts) {
+  c.save(); c.globalCompositeOperation = "destination-out"; c.lineWidth = 5; c.lineCap = "round";
+  for (const p of parts) { c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(p.a) * R, cy + Math.sin(p.a) * R); c.stroke(); }
+  c.restore();
+}
+function wedgeFood(n, R, art, drop = 0) {
+  const pad = 14, w = 2 * (R + pad), h = 2 * (R + pad) + drop, cx = R + pad, cy = R + pad, a0 = -Math.PI / 2 + rnd(-.3, .3);
+  const parts = wedgeParts(cx, cy, R, n, a0, TAU, R + drop + 4);
+  return { w, h, cx, cy, R, parts, draw: c => { art(c, cx, cy, R, parts); cutWedges(c, cx, cy, R + drop + 8, parts); } };
+}
+function gridFood(n, cell, art, shape, pad = 22) {
+  const [cols, rows] = GRIDS[n], w = cols * cell + 2 * pad, h = rows * cell + 2 * pad, parts = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const x = pad + (i + .5) * cell, y = pad + (j + .5) * cell; parts.push({ path: shape(x, y, cell), c: { x, y }, area: cell * cell * .62 }); }
+  return { w, h, cx: w / 2, cy: h / 2, R: Math.max(w, h) / 2, parts, draw: c => parts.forEach((p, i) => art(c, p.c.x, p.c.y, cell, i)) };
+}
+function melonFood(n) {
+  const R = 290, pad = 14, w = 2 * (R + pad), h = R + 2 * pad, cx = R + pad, cy = R + pad;
+  const parts = wedgeParts(cx, cy, R, n, Math.PI, Math.PI);
+  return { w, h, cx, cy, R, parts, draw: c => { drawMelon(c, cx, cy, R, parts); cutWedges(c, cx, cy, R + 8, parts.slice(1)); } };
+}
+
+// Unlocks are counted in happy guests. Each food splits into equal pieces, which is what the guests' fractions count.
+const FOODS = {
+  pizza: { name: "Pizza", e: "🍕", need: 0, ns: [4, 6, 8], word: "the pizza", piece: ["slice", "slices"], plate: "round", rim: "#f5d58c", build: n => wedgeFood(n, 272, drawPizza), snd: (F, lx, ly) => Math.hypot(lx - F.cx, ly - F.cy) > F.R * .84 ? "crunch" : "cheesy", crust: "crunch" },
+  cookies: { name: "Cookies", e: "🍪", need: 0, ns: [4, 6, 8, 10, 12], word: "the cookies", piece: ["cookie", "cookies"], plate: "tray", rim: "#f6dcaa", build: n => gridFood(n, n <= 6 ? 170 : n <= 8 ? 150 : 140, (c, x, y, cell) => drawCookie(c, x, y, cell * .43), (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "crunch" },
+  cake: { name: "Cake", e: "🍰", need: 0, ns: [4, 6, 8], word: "the cake", piece: ["slice", "slices"], plate: "round", rim: "#f7d98e", build: n => wedgeFood(n, 262, drawCake, 22), snd: () => "squish" },
+  choc: { name: "Chocolate", e: "🍫", need: 1, ns: [6, 8, 10, 12], word: "the chocolate bar", piece: ["square", "squares"], plate: "board", rim: "#9a6644", build: n => gridFood(n, n <= 8 ? 135 : 112, drawChocSquare, (x, y, cell) => rrPath(x - cell / 2 + 2, y - cell / 2 + 2, cell - 4, cell - 4, 10), 18), snd: () => "snap" },
+  melon: { name: "Watermelon", e: "🍉", need: 2, ns: [4, 6, 8], word: "the watermelon", piece: ["wedge", "wedges"], plate: "tray", rim: "#ffa3ac", juice: true, build: melonFood, snd: () => "slurp" },
+  donuts: { name: "Donuts", e: "🍩", need: 4, ns: [6, 12], word: "the donuts", piece: ["donut", "donuts"], plate: "box", rim: "#f2d0a0", build: n => gridFood(n, n === 6 ? 175 : 140, (c, x, y, cell, i) => drawDonut(c, x, y, cell * .45, i), (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "soft" },
+  cupcakes: { name: "Cupcakes", e: "🧁", need: 6, ns: [4, 6, 9], word: "the cupcakes", piece: ["cupcake", "cupcakes"], plate: "round", rim: "#f7e0b0", build: n => gridFood(n, n === 4 ? 175 : 150, drawCupcake, (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "squish" },
+  pie: { name: "Cherry Pie", e: "🥧", need: 8, ns: [4, 6, 8], word: "the pie", piece: ["slice", "slices"], plate: "round", rim: "#f2c27f", build: n => wedgeFood(n, 268, drawPie), snd: () => "flaky" },
+  sushi: { name: "Sushi", e: "🍣", need: 10, ns: [6, 8, 10], word: "the sushi", piece: ["roll", "rolls"], plate: "board", rim: "#fffaf0", build: n => gridFood(n, 125, drawMaki, (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "chew" },
+};
+const FOOD_KEYS = Object.keys(FOODS);
+const GIANT_NEED = 12;
+const GIANT = {
+  name: "The Giant Cookie", e: "🍪", word: "the giant cookie", piece: ["cookie", "cookies"], plate: "none", rim: "#f6dcaa", snd: () => "bigcrunch",
+  build() { const R = 1360, pad = 40, w = 2 * (R + pad); return { w, h: w, cx: w / 2, cy: w / 2, R, parts: [{ path: circPath(w / 2, w / 2, R * 1.08), c: { x: w / 2, y: w / 2 }, area: Math.PI * R * R }], draw: c => drawCookie(c, w / 2, w / 2, R) }; },
+};
+const unlockedFoods = (happy = save ? save.happy : 0) => FOOD_KEYS.filter(k => FOODS[k].need <= happy);
+
+// ---------- A food on the table ----------
+const RES = 1.5, MS = 4, FINISH = .25;
+function makeFood(kind, n, opts = {}) {
+  const D = kind === "giant" ? GIANT : FOODS[kind], spec = D.build(n);
+  const res = opts.res || RES, ms = opts.ms || MS;
+  const fc = newCanvas(spec.w * res, spec.h * res), fx = fc.getContext("2d");
+  fx.setTransform(res, 0, 0, res, 0, 0); spec.draw(fx);
+  const F = Object.assign(spec, { kind, n, D, fc, fx, res, ms, pos: { x: 640, y: 548 }, v: 1, vt: 1, sc: 1, age: 0, pulse: 0, sqx: 0, sqy: 0, jx: 0, jy: 0, bites: 0, giant: kind === "giant" });
+  F.mw = Math.ceil(F.w / ms); F.mh = Math.ceil(F.h / ms);
+  F.mc = newCanvas(F.mw, F.mh); F.mx = F.mc.getContext("2d", { willReadFrequently: true });
+  F.owner = new Uint8Array(F.mw * F.mh);
+  readMask(F);
+  F.parts.forEach((p, k) => { p.k = k; p.idx = []; p.done = false; p.rem = 1; });
+  for (let j = 0; j < F.mh; j++) for (let i = 0; i < F.mw; i++) {
+    const q = j * F.mw + i; if (F.md[q * 4 + 3] < 100) continue;
+    const x = (i + .5) * ms, y = (j + .5) * ms;
+    for (const p of F.parts) if (PROBE.isPointInPath(p.path, x, y)) { F.owner[q] = p.k + 1; p.idx.push(q); break; }
+  }
+  F.parts.forEach(p => p.base = Math.max(1, p.idx.length));
+  F.base0 = F.parts.reduce((s, p) => s + p.base, 0);
+  F.biteR0 = opts.biteR || clamp(Math.sqrt(F.parts[0].area / (Math.PI * 2.3)), 34, 88);
+  F.biteR = F.biteR0;
+  return F;
+}
+function readMask(F) { F.mx.clearRect(0, 0, F.mw, F.mh); F.mx.drawImage(F.fc, 0, 0, F.mw, F.mh); F.md = F.mx.getImageData(0, 0, F.mw, F.mh).data; }
+function measure(F) { readMask(F); for (const p of F.parts) { if (p.done) continue; let n = 0; for (const q of p.idx) if (F.md[q * 4 + 3] >= 100) n++; p.rem = n / p.base; } }
+const remTotal = F => F.parts.reduce((s, p) => s + p.rem * p.base, 0) / F.base0;
+function foodBox(F) { const k = F.v * F.sc, sx = k * (1 + F.sqx), sy = k * (1 + F.sqy); return { x0: F.pos.x - F.cx * sx + F.jx, y0: F.pos.y - F.cy * sy + F.jy, sx, sy }; }
+function toLocal(F, wx, wy) { const b = foodBox(F); return [(wx - b.x0) / b.sx, (wy - b.y0) / b.sy]; }
+function toWorld(F, lx, ly) { const b = foodBox(F); return [b.x0 + lx * b.sx, b.y0 + ly * b.sy]; }
+
+// The bite: an oval with a ring of tooth scallops. Everything is drawn in one winding so the circles join.
+function bitePath(c, x, y, r, ang) {
+  c.beginPath(); c.ellipse(x, y, r, r * .86, ang, 0, TAU);
+  const k = 9, ca = Math.cos(ang), sa = Math.sin(ang);
+  for (let i = 0; i < k; i++) { const t = i / k * TAU + rnd(-.1, .1), ex = Math.cos(t) * r * .93, ey = Math.sin(t) * r * .8, px = x + ex * ca - ey * sa, py = y + ex * sa + ey * ca, tr = r * rnd(.2, .26); c.moveTo(px + tr, py); c.arc(px, py, tr, 0, TAU); }
+}
+function carve(F, part, lx, ly, r) {
+  const c = F.fx, ang = rnd(0, TAU);
+  c.save(); c.clip(part.path);
+  c.globalCompositeOperation = "source-atop"; c.fillStyle = F.D.rim; c.globalAlpha = .92; bitePath(c, lx, ly, r * 1.14, ang); c.fill();
+  c.globalAlpha = 1; c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000"; bitePath(c, lx, ly, r, ang); c.fill();
+  c.globalCompositeOperation = "source-atop"; c.strokeStyle = "rgba(70,35,10,.2)"; c.lineWidth = 3; bitePath(c, lx, ly, r * 1.01, ang); c.stroke();
+  c.restore();
+}
+// Colours of what's left near a spot, read from the mask so crumbs match the food.
+function sampleSpots(F, part, lx, ly, r) {
+  const out = [], ms = F.ms, ci = lx / ms, cj = ly / ms, rr = r / ms;
+  for (let j = Math.max(0, Math.floor(cj - rr)); j <= Math.min(F.mh - 1, Math.ceil(cj + rr)); j++)
+    for (let i = Math.max(0, Math.floor(ci - rr)); i <= Math.min(F.mw - 1, Math.ceil(ci + rr)); i++) {
+      if ((i - ci) ** 2 + (j - cj) ** 2 > rr * rr) continue;
+      const q = j * F.mw + i; if (F.owner[q] === part.k + 1 && F.md[q * 4 + 3] >= 100) out.push(q);
+    }
+  return out;
+}
+function nearestFood(F, lx, ly, maxR) {
+  const ms = F.ms, ci = lx / ms, cj = ly / ms, rr = maxR / ms; let best = -1, bd = rr * rr;
+  for (let j = Math.max(0, Math.floor(cj - rr)); j <= Math.min(F.mh - 1, Math.ceil(cj + rr)); j++)
+    for (let i = Math.max(0, Math.floor(ci - rr)); i <= Math.min(F.mw - 1, Math.ceil(ci + rr)); i++) {
+      const q = j * F.mw + i; if (!F.owner[q] || F.md[q * 4 + 3] < 100 || F.parts[F.owner[q] - 1].done) continue;
+      const d = (i - ci) ** 2 + (j - cj) ** 2; if (d < bd) { bd = d; best = q; }
+    }
+  if (best < 0) return null;
+  const part = F.parts[F.owner[best] - 1], tx = (best % F.mw + .5) * ms, ty = (Math.floor(best / F.mw) + .5) * ms, d = Math.hypot(tx - lx, ty - ly) || 1, push = Math.min(d, F.biteR * .55);
+  return [tx + (tx - lx) / d * push * .6, ty + (ty - ly) / d * push * .6, part]; // a little past the edge, so each chew takes a real chunk
+}
+const colorAt = (F, q) => `rgb(${F.md[q * 4]},${F.md[q * 4 + 1]},${F.md[q * 4 + 2]})`;
+
+let CUR = null, DEMO = null;
+function canBite() {
+  if (!CUR || CUR.age < .25) return false;
+  if (screen === "eat" || screen === "giant") return !CUR.cleared;
+  if (screen === "guest") return phase === "play";
+  return screen === "title";
+}
+function biteAt(wx, wy, auto = false) {
+  const F = CUR; if (!F || !canBite()) return false;
+  MOUTH.close = 1;
+  let [lx, ly] = toLocal(F, wx, wy);
+  let part = F.parts.find(p => !p.done && PROBE.isPointInPath(p.path, lx, ly));
+  // Holding the button still chews outward: move to the nearest food left within reach.
+  if (auto && (!part || sampleSpots(F, part, lx, ly, F.biteR * .5).length < 2)) { const n = nearestFood(F, lx, ly, F.biteR * 1.7); if (n) [lx, ly, part] = n; }
+  const r = F.biteR * rnd(.9, 1.1);
+  const spots = part ? sampleSpots(F, part, lx, ly, r * .95) : [];
+  if (!part || spots.length < 2) { if (!auto) sfx("air"); return false; }
+  const colors = []; for (let k = 0; k < 14; k++) colors.push(colorAt(F, pick(spots)));
+  carve(F, part, lx, ly, r);
+  const [wx2, wy2] = toWorld(F, lx, ly), k = F.v * F.sc;
+  crumbs(wx2, wy2, colors, clamp(Math.round(spots.length / 6), 8, F.giant ? 34 : 26), F.giant ? 1.5 : 1, F.giant ? 1.6 : 1, r * k * .5);
+  if (F.D.juice) drops(wx2, wy2, 6);
+  const snd = F.D.snd(F, lx, ly);
+  sfx(snd, rnd(.9, 1.12));
+  F.pulse = 1; G.shake = Math.max(G.shake, F.giant ? 5 : ["crunch", "flaky", "snap"].includes(snd) ? 2.2 : 0);
+  F.bites++; if (save && screen !== "title") save.bites++;
+  measure(F);
+  if (!F.giant && part.rem < FINISH) finishPart(F, part);
+  afterBite(F);
+  return true;
+}
+function finishPart(F, p, quiet = false) {
+  const left = p.idx.filter(q => F.md[q * 4 + 3] >= 100);
+  for (let k = 0; k < Math.min(F.giant ? 30 : 10, left.length); k++) { const q = pick(left), [wx, wy] = toWorld(F, (q % F.mw + .5) * F.ms, (Math.floor(q / F.mw) + .5) * F.ms); crumbs(wx, wy, [colorAt(F, q)], 1, 1, .8, 4); }
+  F.fx.save(); F.fx.globalCompositeOperation = "destination-out"; F.fx.fillStyle = F.fx.strokeStyle = "#000"; F.fx.globalAlpha = 1; F.fx.fill(p.path); F.fx.lineWidth = 3; F.fx.stroke(p.path); F.fx.restore();
+  p.done = true; p.rem = 0;
+  if (!quiet) sfx("gulp", rnd(.9, 1.1), .14);
+  readMask(F);
+}
+function afterBite(F) {
+  if (screen === "eat" && F.parts.every(p => p.done)) cleanPlate();
+  else if (screen === "guest") { if (G.mood === "hmm" && phase === "play") { G.mood = "idle"; syncGuest(); } else syncPlateCount(); }
+  else if (screen === "giant") giantCheck();
+  else if (screen === "title" && F.parts.every(p => p.done)) G.demoNext = G.t + 1.2;
+}
+
+// ---------- Crumbs and other bits ----------
+let P = [];
+const CRUMB_RES = 1.25;
+const CL = newCanvas(1600 * CRUMB_RES, 900 * CRUMB_RES), clx = CL.getContext("2d");
+clx.setTransform(CRUMB_RES, 0, 0, CRUMB_RES, 0, 0);
+function crumbs(x, y, colors, n, spd = 1, size = 1, spread = 10) {
+  for (let k = 0; k < n; k++) {
+    const a = rnd(0, TAU), s = rnd(50, 250) * spd, d = rnd(0, spread);
+    P.push({ k: "c", x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, z: rnd(4, 22), vx: Math.cos(a) * s, vy: Math.sin(a) * s * .8, vz: rnd(120, 380) * spd, s: rnd(2.5, 7.5) * size, c: pick(colors), r: rnd(0, 6), vr: rnd(-12, 12), sh: [rnd(.6, 1), rnd(.6, 1), rnd(.6, 1), rnd(.6, 1), rnd(.6, 1)] });
+  }
+  if (P.length > 900) { for (const q of P.splice(0, P.length - 900)) if (q.k === "c" || q.k === "d") stamp(q); }
+}
+function drops(x, y, n) { for (let k = 0; k < n; k++) { const a = rnd(0, TAU), s = rnd(60, 220); P.push({ k: "d", x, y, z: rnd(5, 20), vx: Math.cos(a) * s, vy: Math.sin(a) * s * .8, vz: rnd(150, 350), s: rnd(3, 6), c: "rgba(232,40,60,.55)" }); } }
+function sparkles(x, y, n, spread = 60) { for (let k = 0; k < n; k++) P.push({ k: "s", x: x + rnd(-spread, spread), y: y + rnd(-spread, spread), vx: rnd(-30, 30), vy: rnd(-80, -20), life: rnd(.6, 1.2), max: 1.2, s: rnd(6, 14) }); }
+function hearts(x, y, n) { for (let k = 0; k < n; k++) P.push({ k: "h", x: x + rnd(-70, 70), y: y + rnd(-20, 20), vx: rnd(-20, 20), vy: rnd(-120, -60), life: rnd(1.2, 2), max: 2, s: rnd(14, 24) }); }
+function confetti(n) { const cs = ["#ff6b6b", "#ffd43b", "#69db7c", "#4dabf7", "#cc5de8", "#fff"]; for (let i = 0; i < n; i++) P.push({ k: "f", x: rnd(0, 1600), y: rnd(-80, -10), vx: rnd(-60, 60), vy: rnd(80, 220), life: 4, max: 4, c: pick(cs), s: rnd(7, 13), r: rnd(0, 6) }); }
+function crumbShape(c, q, x, y) {
+  c.save(); c.translate(x, y); c.rotate(q.r); c.beginPath();
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, rr = q.s * q.sh[i]; i ? c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  c.closePath(); c.fillStyle = q.c; c.fill(); c.restore();
+}
+function stamp(q) {
+  if (q.k === "d") { clx.fillStyle = q.c; clx.beginPath(); clx.ellipse(q.x, q.y, q.s * 1.6, q.s * 1.2, 0, 0, TAU); clx.fill(); return; }
+  clx.globalAlpha = .9; crumbShape(clx, q, q.x, q.y); clx.globalAlpha = 1;
+}
+function updateParticles(dt) {
+  const keep = [];
+  for (const q of P) {
+    if (q.k === "c" || q.k === "d") {
+      q.vz -= 1300 * dt; q.z += q.vz * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.r != null) q.r += (q.vr || 0) * dt;
+      if (q.z <= 0) { q.z = 0; if (Math.abs(q.vz) > 90 && q.k === "c") { q.vz = -q.vz * .36; q.vx *= .55; q.vy *= .55; q.vr *= .5; } else { stamp(q); continue; } }
+      keep.push(q);
+    } else {
+      q.life -= dt; if (q.life <= 0) continue;
+      q.x += q.vx * dt; q.y += q.vy * dt; if (q.k === "f") { q.r += dt * 4; q.vx += Math.sin(G.t * 3 + q.y * .01) * 20 * dt; }
+      keep.push(q);
+    }
+  }
+  P = keep;
+}
+function drawHeart(c, x, y, s) { c.beginPath(); c.moveTo(x, y + s * .35); c.bezierCurveTo(x - s, y - s * .3, x - s * .4, y - s, x, y - s * .45); c.bezierCurveTo(x + s * .4, y - s, x + s, y - s * .3, x, y + s * .35); c.fill(); }
+function drawParticles() {
+  for (const q of P) {
+    if (q.k === "c" || q.k === "d") {
+      ctx.fillStyle = "rgba(60,30,10,.18)"; ctx.beginPath(); ctx.ellipse(q.x, q.y, q.s, q.s * .55, 0, 0, TAU); ctx.fill();
+      if (q.k === "c") crumbShape(ctx, q, q.x, q.y - q.z); else { ctx.fillStyle = q.c; circle(ctx, q.x, q.y - q.z, q.s); ctx.fill(); }
+    } else if (q.k === "s") {
+      ctx.globalAlpha = clamp(q.life / q.max * 1.5, 0, 1); ctx.fillStyle = "#fffbe0"; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(G.t * 2);
+      ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = i % 2 ? q.s * .35 : q.s; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
+    } else if (q.k === "h") {
+      ctx.globalAlpha = clamp(q.life / q.max * 1.6, 0, 1); ctx.fillStyle = "#ff5d8f"; drawHeart(ctx, q.x, q.y, q.s); ctx.globalAlpha = 1;
+    } else if (q.k === "f") {
+      ctx.globalAlpha = clamp(q.life, 0, 1); ctx.fillStyle = q.c; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.r); ctx.fillRect(-q.s / 2, -q.s / 4, q.s, q.s / 2); ctx.restore(); ctx.globalAlpha = 1;
+    }
+  }
+}
+
+// ---------- Guests ----------
+const GUESTS = [
+  { id: "gobble", name: "Gobble", body: "#7cc96e", belly: "#c4ecb0", hi: "Gobble gobble! I'm SO hungry!" },
+  { id: "nibbles", name: "Nibbles", body: "#b8b2c6", belly: "#ebe7f2", hi: "Squeak! Is that for me?" },
+  { id: "bruno", name: "Bruno", body: "#a86a3c", belly: "#dcab7c", hi: "My tummy is RUMBLING." },
+  { id: "pip", name: "Pip", body: "#2e3a4e", belly: "#ffffff", hi: "Hello, hello! Snack time!" },
+  { id: "ziggy", name: "Ziggy", body: "#9c6ddb", belly: "#cfb2f4", hi: "Greetings, Earth snacks!" },
+  { id: "duchess", name: "Duchess", body: "#f2a64a", belly: "#ffe2b8", hi: "Darling, I'm simply starving." },
+];
+const GPOS = { x: 1300, y: 742 };
+function ell(c, x, y, rx, ry, col) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fillStyle = col; c.fill(); }
+function drawGuest(g, mood, t, chew) {
+  const c = ctx, id = g.id, hy = -330;
+  c.save(); c.translate(GPOS.x, GPOS.y + Math.sin(t * 2.2) * 3 + (mood === "happy" ? -Math.abs(Math.sin(t * 7)) * 10 : 0)); c.scale(.8, .8);
+  c.fillStyle = "rgba(60,30,10,.22)"; c.beginPath(); c.ellipse(0, 8, 150, 26, 0, 0, TAU); c.fill();
+  // things behind the head
+  if (id === "gobble") { c.strokeStyle = g.body; c.lineWidth = 9; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 40, hy - 90); c.quadraticCurveTo(s * 70, hy - 160, s * 55, hy - 185); c.stroke(); ell(c, s * 55, hy - 190, 18, 18, "#ffd34d"); } }
+  if (id === "nibbles") for (const s of [-1, 1]) { ell(c, s * 92, hy - 70, 62, 62, g.body); ell(c, s * 92, hy - 70, 40, 40, "#f6a5c0"); }
+  if (id === "bruno") for (const s of [-1, 1]) { ell(c, s * 78, hy - 82, 36, 36, g.body); ell(c, s * 78, hy - 82, 20, 20, g.belly); }
+  if (id === "duchess") for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 30, hy - 95); c.lineTo(s * 95, hy - 140); c.lineTo(s * 100, hy - 40); c.closePath(); c.fillStyle = g.body; c.fill(); c.beginPath(); c.moveTo(s * 50, hy - 90); c.lineTo(s * 88, hy - 118); c.lineTo(s * 90, hy - 60); c.closePath(); c.fillStyle = "#ffc4d6"; c.fill(); }
+  if (id === "ziggy") { c.strokeStyle = "#7a4fc0"; c.lineWidth = 8; c.beginPath(); c.moveTo(0, hy - 100); c.lineTo(0, hy - 165); c.stroke(); c.fillStyle = "#ffd34d"; c.save(); c.translate(0, hy - 172); c.rotate(t); c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = i % 2 ? 9 : 22; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.restore(); }
+  // body
+  ell(c, 0, -125, 135, 140, g.body); ell(c, 0, -100, 88, 98, g.belly);
+  // napkin
+  c.beginPath(); c.moveTo(-62, -232); c.lineTo(62, -232); c.lineTo(0, -140); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = "#e9dccb"; c.lineWidth = 3; c.stroke();
+  c.fillStyle = "#ff8a8a"; for (let i = -1; i <= 1; i++) { c.beginPath(); c.arc(i * 26, -215, 6, 0, TAU); c.fill(); }
+  // arms with a fork and a spoon
+  for (const s of [-1, 1]) {
+    c.save(); c.translate(s * 118, -80); c.rotate(s * .5);
+    c.strokeStyle = "#c9ccd2"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -10); c.lineTo(0, -95); c.stroke();
+    if (s < 0) { c.lineWidth = 4; for (const d of [-9, 0, 9]) { c.beginPath(); c.moveTo(d, -95); c.lineTo(d, -122); c.stroke(); } }
+    else { ell(c, 0, -112, 13, 19, "#c9ccd2"); }
+    ell(c, 0, 0, 34, 30, g.body); c.restore();
+  }
+  // head
+  ell(c, 0, hy, 112, 104, g.body);
+  if (id === "pip") { ell(c, -36, hy + 2, 50, 58, "#fff"); ell(c, 36, hy + 2, 50, 58, "#fff"); ell(c, 0, hy + 34, 60, 46, "#fff"); }
+  if (id === "bruno") ell(c, 0, hy + 42, 50, 38, g.belly);
+  if (id === "duchess") { c.strokeStyle = "#d9822b"; c.lineWidth = 8; c.lineCap = "round"; for (const d of [-26, 0, 26]) { c.beginPath(); c.moveTo(d, hy - 100); c.lineTo(d * .7, hy - 66); c.stroke(); } ell(c, -70, hy - 80, 22, 14, "#ff5d8f"); ell(c, -40, hy - 80, 22, 14, "#ff5d8f"); ell(c, -55, hy - 80, 9, 9, "#e0306a"); }
+  if (id === "ziggy") { c.fillStyle = "#8455c4"; for (const [x, y, r] of [[-70, hy - 40, 10], [74, hy + 10, 8], [60, hy - 62, 6]]) { circle(c, x, y, r); c.fill(); } }
+  // eyes
+  const eyes = id === "ziggy" ? [[-44, hy - 6], [44, hy - 6], [0, hy - 50]] : [[-40, hy - 8], [40, hy - 8]];
+  const look = mood === "hmm" ? [-6, -8] : [-8, 3];
+  for (const [ex, ey] of eyes) {
+    if (mood === "happy") { c.strokeStyle = "#2b1a10"; c.lineWidth = 8; c.lineCap = "round"; c.beginPath(); c.arc(ex, ey + 8, 16, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
+    else { ell(c, ex, ey, 21, 23, "#fff"); ell(c, ex + look[0], ey + look[1], 11, 12, "#2b1a10"); ell(c, ex + look[0] - 4, ey + look[1] - 5, 4, 4, "#fff"); }
+  }
+  if (mood === "hmm") { c.strokeStyle = "#2b1a10"; c.lineWidth = 6; c.lineCap = "round"; c.beginPath(); c.moveTo(-58, hy - 52); c.quadraticCurveTo(-40, hy - 66, -22, hy - 54); c.stroke(); }
+  // cheeks
+  c.globalAlpha = mood === "happy" ? .6 : .35; ell(c, -70, hy + 28, 18, 11, "#ff7d9c"); ell(c, 70, hy + 28, 18, 11, "#ff7d9c"); c.globalAlpha = 1;
+  // mouth
+  const my = hy + 46, open = chew ? (Math.sin(t * 16) > 0 ? 1 : .15) : mood === "happy" ? 1 : 0;
+  if (id === "pip") {
+    c.fillStyle = "#ff9f1c"; c.beginPath(); c.moveTo(-22, my - 14); c.lineTo(22, my - 14); c.lineTo(0, my + 6); c.closePath(); c.fill();
+    if (open > .5) { c.beginPath(); c.moveTo(-18, my - 4); c.lineTo(18, my - 4); c.lineTo(0, my + 20); c.closePath(); c.fillStyle = "#e07b00"; c.fill(); }
+  } else if (open > .5) {
+    c.beginPath(); c.moveTo(-34, my - 6); c.quadraticCurveTo(0, my + 48 * open, 34, my - 6); c.closePath(); c.fillStyle = "#6b1d2a"; c.fill();
+    c.save(); c.clip(); ell(c, 0, my + 26, 22, 14, "#ff7d8f"); c.restore();
+    if (id === "gobble") { c.fillStyle = "#fff"; c.beginPath(); c.moveTo(-8, my - 5); c.lineTo(8, my - 5); c.lineTo(0, my + 9); c.closePath(); c.fill(); }
+    if (id === "nibbles") { c.fillStyle = "#fff"; c.fillRect(-11, my - 6, 10, 14); c.fillRect(1, my - 6, 10, 14); }
+  } else if (mood === "hmm") {
+    c.strokeStyle = "#2b1a10"; c.lineWidth = 6; c.lineCap = "round"; c.beginPath(); c.moveTo(-22, my + 4); c.quadraticCurveTo(-8, my - 4, 4, my + 4); c.quadraticCurveTo(14, my + 10, 22, my + 2); c.stroke();
+  } else {
+    c.strokeStyle = "#2b1a10"; c.lineWidth = 6; c.lineCap = "round"; c.beginPath(); c.arc(0, my - 14, 24, Math.PI * .2, Math.PI * .8); c.stroke();
+    if (id === "nibbles") { c.fillStyle = "#fff"; c.fillRect(-9, my + 7, 8, 11); c.fillRect(1, my + 7, 8, 11); }
+  }
+  if (id === "nibbles" || id === "bruno") ell(c, 0, my - 24, id === "bruno" ? 16 : 11, id === "bruno" ? 11 : 8, id === "bruno" ? "#2b1a10" : "#f06595");
+  if (id === "nibbles" || id === "duchess") { c.strokeStyle = "rgba(60,40,30,.55)"; c.lineWidth = 3; for (const s of [-1, 1]) for (const d of [-8, 6]) { c.beginPath(); c.moveTo(s * 42, my - 16 + d * .4); c.lineTo(s * 105, my - 24 + d); c.stroke(); } }
+  c.restore();
+}
+
+// ---------- Orders ----------
+// A guest asks you to leave them a fraction of the food (or to eat a fraction and leave the rest).
+// Tier 0: n-ths of what's on the plate. Tier 1: also simpler fractions of a bigger set (1/2 of 8). Tier 2: also "eat this much, leave me the rest".
+const tierFor = happy => happy < 3 ? 0 : happy < 7 ? 1 : 2;
+function orderOptions(kind, tier) {
+  const D = FOODS[kind], opts = [];
+  for (const n of D.ns) {
+    if (tier === 0 && n > 8) continue;
+    for (let k = 1; k < n; k++) opts.push({ kind, n, num: k, den: n, phr: "leave", wt: tier === 0 ? (k <= n / 2 ? 3 : 1) : 1 });
+    if (tier >= 1) for (const den of [2, 3, 4, 5, 6]) if (den < n && n % den === 0) for (let a = 1; a < den; a++) if (gcd(a, den) === 1) opts.push({ kind, n, num: a, den, phr: "leave", wt: 3 });
+    if (tier >= 2) for (const den of [2, 3, 4, 6, n]) if (den <= n && n % den === 0) for (let a = 1; a < den; a++) if (gcd(a, den) === 1 || den === n) opts.push({ kind, n, num: a, den, phr: "eat", wt: 2 });
+  }
+  return opts;
+}
+function makeOrder(kind, tier) {
+  const opts = orderOptions(kind, tier), tot = opts.reduce((s, o) => s + o.wt, 0);
+  let r = Math.random() * tot, o = opts[0];
+  for (const x of opts) { r -= x.wt; if (r <= 0) { o = x; break; } }
+  const part = o.num * o.n / o.den;
+  return { ...o, leave: o.phr === "leave" ? part : o.n - part, help: false, tries: 0 };
+}
+const plural = (D, k) => D.piece[k === 1 ? 0 : 1];
+function orderHTML(O) {
+  const D = FOODS[O.kind];
+  return O.phr === "leave"
+    ? `<span class="big">Leave me ${FR(O.num, O.den)} of ${D.word}, please!</span><span class="w">(${frWords(O.num, O.den)})</span>`
+    : `<span class="big">You eat ${FR(O.num, O.den)} of ${D.word}.<br>I'll have the rest!</span><span class="w">(${frWords(O.num, O.den)})</span>`;
+}
+function helpHTML(O) {
+  const D = FOODS[O.kind], gs = O.n / O.den;
+  if (O.den === O.n) return O.phr === "leave"
+    ? `Count them: ${O.n} ${plural(D, 2)}. Leave ${O.num} of them.`
+    : `Count them: ${O.n} ${plural(D, 2)}. Eat ${O.num}, leave the rest.`;
+  return `${O.n} ${plural(D, 2)} in ${O.den} same-size groups. Each color is ${FR(1, O.den)}, that's ${gs} ${plural(D, gs)}. ` + (O.phr === "leave" ? `Leave ${O.num} color${O.num > 1 ? "s" : ""}.` : `Eat ${O.num} color${O.num > 1 ? "s" : ""}.`);
+}
+function rightHTML(O) {
+  const D = FOODS[O.kind], ate = O.n - O.leave;
+  if (O.phr === "eat") return `You ate ${FR(ate, O.n)} and left me ${FR(O.leave, O.n)}.<br>${FR(ate, O.n)} + ${FR(O.leave, O.n)} = all of ${D.word}!`;
+  if (O.den !== O.n) return `${O.leave} out of ${O.n} is ${FR(O.leave, O.n)},<br>and ${FR(O.leave, O.n)} is the same as ${FR(O.num, O.den)}. Perfect!`;
+  return `${O.leave} out of ${O.n} ${plural(D, 2)} is ${FR(O.leave, O.n)}. Perfect!`;
+}
+const YUM = ["Yum!", "Mmm, thank you!", "Delicious!", "Ooh, perfect!", "Nom nom nom!"];
+
+// ---------- Canvas ----------
+const cv = $("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, S = 1, OX = 0, OY = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  S = Math.min(W / 1600, H / 900); OX = (W - 1600 * S) / 2; OY = (H - 900 * S) / 2;
+  document.documentElement.style.setProperty("--s", S.toFixed(4));
+  placeDom();
+}
+function place(el, x, y, w) { el.style.left = (OX + x * S) + "px"; el.style.top = (OY + y * S) + "px"; if (w != null) el.style.width = (w * S) + "px"; }
+function placeDom() {
+  place($("sTitle"), 60, 150, 720);
+  for (const id of ["eatBar", "guestBar", "resultBar", "giantBar"]) place($(id), 968, 752, 626);
+  place($("giantBar"), 500, 790, 600);
+  place($("eatInfo"), 1010, 260, 570);
+  const b = $("bubble"); b.style.left = (OX + 1005 * S) + "px"; b.style.width = (585 * S) + "px"; b.style.top = "auto"; b.style.bottom = (H - (OY + 345 * S)) + "px";
+}
+
+// Kitchen wall and a wooden table, drawn once.
+const BG = newCanvas(1600 * 1.5, 900 * 1.5);
+(function drawBG() {
+  const c = BG.getContext("2d"); c.setTransform(1.5, 0, 0, 1.5, 0, 0);
+  c.fillStyle = "#f6e3c4"; c.fillRect(0, 0, 1600, 200);
+  c.fillStyle = "rgba(226,160,74,.16)"; for (let x = 0; x < 1600; x += 46) c.fillRect(x, 0, 18, 200);
+  // window
+  c.fillStyle = "#fff"; c.beginPath(); c.roundRect(96, 22, 300, 158, 12); c.fill();
+  const sky = c.createLinearGradient(0, 30, 0, 170); sky.addColorStop(0, "#9fd8ff"); sky.addColorStop(1, "#d8f1ff"); c.fillStyle = sky; c.fillRect(108, 34, 276, 134);
+  c.fillStyle = "#fff"; for (const [x, y] of [[170, 80], [300, 60]]) { circle(c, x, y, 18); c.fill(); circle(c, x + 20, y - 6, 22); c.fill(); circle(c, x + 42, y, 16); c.fill(); }
+  c.fillStyle = "#7fc46a"; c.beginPath(); c.ellipse(240, 178, 160, 30, 0, Math.PI, TAU); c.fill();
+  c.fillStyle = "#fff"; c.fillRect(242, 34, 8, 134); c.fillRect(108, 98, 276, 8);
+  c.fillStyle = "#ff9fb2"; c.beginPath(); c.moveTo(80, 14); c.quadraticCurveTo(140, 60, 112, 190); c.lineTo(80, 190); c.fill(); c.beginPath(); c.moveTo(412, 14); c.quadraticCurveTo(352, 60, 380, 190); c.lineTo(412, 190); c.fill();
+  c.fillStyle = "#e57f95"; c.fillRect(72, 8, 348, 10);
+  // shelf with jars
+  c.fillStyle = "#b07a48"; c.fillRect(1120, 130, 380, 14);
+  for (const [x, col, h] of [[1150, "#ffd43b", 70], [1215, "#ff8787", 56], [1275, "#a9e34b", 80], [1345, "#74c0fc", 62], [1415, "#e599f7", 74]]) { c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.roundRect(x, 130 - h, 50, h, 10); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(x + 6, 130 - h * .7, 38, h * .7 - 6, 8); c.fill(); c.fillStyle = "#c98a4e"; c.fillRect(x + 4, 130 - h - 8, 42, 10); }
+  // pans on hooks
+  for (const [x, r] of [[640, 40], [730, 30], [805, 34]]) { c.strokeStyle = "#555"; c.lineWidth = 3; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 34); c.stroke(); c.fillStyle = "#6c757d"; circle(c, x, 34 + r, r); c.fill(); c.fillStyle = "#495057"; circle(c, x, 34 + r, r * .78); c.fill(); }
+  // table edge and top
+  c.fillStyle = "#8a5530"; c.fillRect(0, 196, 1600, 22);
+  const wood = c.createLinearGradient(0, 218, 0, 900); wood.addColorStop(0, "#c98a52"); wood.addColorStop(1, "#b47442"); c.fillStyle = wood; c.fillRect(0, 218, 1600, 682);
+  c.strokeStyle = "rgba(90,50,20,.25)"; c.lineWidth = 3; for (let y = 218 + 85; y < 900; y += 85) { c.beginPath(); c.moveTo(0, y); c.lineTo(1600, y); c.stroke(); }
+  c.strokeStyle = "rgba(90,50,20,.1)"; c.lineWidth = 2; for (let i = 0; i < 70; i++) { const y = rnd(225, 895), x = rnd(-100, 1600); c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + 80, y + rnd(-6, 6), x + 160, y + rnd(-6, 6), x + 260, y); c.stroke(); }
+  // gingham placemat under the plate
+  c.save(); c.beginPath(); c.roundRect(250, 232, 780, 660, 30); c.clip();
+  c.fillStyle = "#fff4ef"; c.fillRect(250, 232, 780, 660);
+  c.fillStyle = "rgba(232,96,110,.28)"; for (let x = 250; x < 1030; x += 52) c.fillRect(x, 232, 26, 660); for (let y = 232; y < 892; y += 52) c.fillRect(250, y, 780, 26);
+  c.restore();
+})();
+
+function drawPlate(F) {
+  const t = F.D.plate; if (t === "none") return;
+  const k = F.v * F.sc, w = F.w * k, h = F.h * k, x = F.pos.x + (F.w / 2 - F.cx) * k, y = F.pos.y + (F.h / 2 - F.cy) * k;
+  const c = ctx; c.save();
+  if (t === "round") {
+    const r = Math.max(w, h) / 2 * 1.06 + 22 * k;
+    ell(c, x + 8, y + 14, r, r, "rgba(60,30,10,.22)");
+    circle(c, x, y, r); c.fillStyle = radial(c, x - r * .3, y - r * .3, r * .1, r, [[0, "#ffffff"], [1, "#e8e2d8"]]); c.fill();
+    c.strokeStyle = "rgba(0,0,0,.07)"; c.lineWidth = 4; circle(c, x, y, r * .82); c.stroke();
+    c.strokeStyle = "#7fb3d5"; c.lineWidth = 5; circle(c, x, y, r * .95); c.stroke();
+  } else {
+    const pad = 26 * k, x0 = x - w / 2 - pad, y0 = y - h / 2 - pad, W2 = w + 2 * pad, H2 = h + 2 * pad;
+    c.fillStyle = "rgba(60,30,10,.22)"; c.beginPath(); c.roundRect(x0 + 8, y0 + 14, W2, H2, 26 * k); c.fill();
+    if (t === "tray") { c.fillStyle = "#cfd5da"; c.beginPath(); c.roundRect(x0, y0, W2, H2, 24 * k); c.fill(); c.fillStyle = "#f4ead2"; c.beginPath(); c.roundRect(x0 + 14 * k, y0 + 14 * k, W2 - 28 * k, H2 - 28 * k, 10 * k); c.fill(); }
+    if (t === "board") { c.fillStyle = "#dba36a"; c.beginPath(); c.roundRect(x0, y0, W2, H2, 30 * k); c.fill(); c.fillStyle = "#dba36a"; c.beginPath(); c.roundRect(x0 + W2 - 10, y + -24 * k, 70 * k, 48 * k, 20 * k); c.fill(); c.fillStyle = "#b47442"; circle(c, x0 + W2 + 36 * k, y, 9 * k); c.fill(); c.strokeStyle = "rgba(120,70,30,.18)"; c.lineWidth = 3; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x0 + 20, y0 + H2 * i / 6); c.lineTo(x0 + W2 - 20, y0 + H2 * i / 6 + 6); c.stroke(); } }
+    if (t === "box") { c.fillStyle = "#ff9fc0"; c.beginPath(); c.roundRect(x0, y0 - 40 * k, W2, 46 * k, 10 * k); c.fill(); c.fillStyle = "#ffb8cf"; c.beginPath(); c.roundRect(x0, y0, W2, H2, 14 * k); c.fill(); c.fillStyle = "#fff0f5"; c.beginPath(); c.roundRect(x0 + 12 * k, y0 + 12 * k, W2 - 24 * k, H2 - 24 * k, 8 * k); c.fill(); }
+  }
+  if (F.shine > 0) { c.globalAlpha = F.shine; c.fillStyle = "#fff"; sparkleStar(c, x - w * .25, y - h * .2, 26); sparkleStar(c, x + w * .2, y + h * .1, 18); c.globalAlpha = 1; }
+  c.restore();
+}
+function sparkleStar(c, x, y, s) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = i % 2 ? s * .3 : s; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); }
+function drawFood(F) {
+  const b = foodBox(F);
+  if (!F.giant) { ctx.save(); ctx.shadowColor = "rgba(60,30,10,.28)"; ctx.shadowBlur = 10 * S; ctx.shadowOffsetY = 5 * S; }
+  ctx.drawImage(F.fc, b.x0, b.y0, F.w * b.sx, F.h * b.sy);
+  if (!F.giant) ctx.restore();
+}
+const HELPC = ["#ff6b6b", "#4dabf7", "#51cf66", "#fcc419", "#cc5de8", "#ff922b", "#20c997", "#f06595", "#748ffc", "#94d82d", "#ffa94d", "#66d9e8"];
+function drawHelp(F, O) {
+  const b = foodBox(F), gs = O.n / O.den;
+  ctx.save(); ctx.translate(b.x0, b.y0); ctx.scale(b.sx, b.sy);
+  F.parts.forEach((p, i) => {
+    if (p.done) return;
+    const col = O.den === O.n ? "#4dabf7" : HELPC[Math.floor(i / gs) % HELPC.length];
+    ctx.save(); ctx.clip(p.path); ctx.globalAlpha = O.den === O.n ? .1 : .22; ctx.fillStyle = col; ctx.fill(p.path);
+    if (O.den !== O.n) { ctx.globalAlpha = .95; ctx.strokeStyle = col; ctx.lineWidth = 16; ctx.stroke(p.path); }
+    ctx.restore();
+  });
+  ctx.globalAlpha = 1; ctx.font = "900 30px ui-rounded, Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  let k = 0;
+  for (const p of F.parts) { if (p.done) continue; k++; ell(ctx, p.c.x, p.c.y, 22, 22, "rgba(255,255,255,.92)"); ctx.fillStyle = "#2f6fb3"; ctx.fillText(k, p.c.x, p.c.y + 1); }
+  ctx.restore();
+}
+const MOUTH = { close: 0 }, PTR = { x: -999, y: -999, over: false };
+function drawMouth() {
+  if (!PTR.over || !["eat", "guest", "giant"].includes(screen) || (screen === "guest" && phase !== "play")) return;
+  const F = CUR, R = (F ? F.biteR * F.v * F.sc : 60) * .9, open = 1 - MOUTH.close, oh = R * .72 * Math.max(.07, open);
+  const c = ctx; c.save(); c.translate(PTR.x, PTR.y); c.globalAlpha = .88;
+  const mouth = () => { c.beginPath(); c.ellipse(0, 0, R, oh, 0, 0, TAU); };
+  mouth(); c.fillStyle = "#7a1f2b"; c.fill();
+  c.save(); mouth(); c.clip();
+  if (open > .3) ell(c, 0, oh * .75, R * .55, oh * .55, "#ff7d8f");
+  c.fillStyle = "#fff";
+  for (let i = 0; i < 6; i++) { c.beginPath(); c.roundRect(-R * .82 + i * R * .3, -oh - 2, R * .26, R * .28, R * .07); c.fill(); }
+  for (let i = 0; i < 5; i++) { c.beginPath(); c.roundRect(-R * .68 + i * R * .3, oh - R * .26, R * .26, R * .3, R * .07); c.fill(); }
+  c.restore();
+  mouth(); c.lineWidth = R * .16; c.strokeStyle = "#e8506a"; c.stroke();
+  c.restore();
+}
+
+// ---------- State ----------
+let screen = "title", phase = "play";
+let ORDER = null, GUEST = null, lastKind = null, lastGuest = null;
+const G = { t: 0, shake: 0, mood: "idle", chewUntil: 0, toastUntil: 0, autoNext: 0, demoNext: 0, sweep: 0 };
+const HOLD = { on: false, next: 0 };
+
+function setScreen(s) {
+  screen = s;
+  const on = (id, v) => { $(id).hidden = !v; };
+  on("sTitle", s === "title"); on("sWho", s === "who"); on("sMenu", s === "menu");
+  on("eatInfo", s === "eat"); on("eatBar", s === "eat");
+  on("bubble", s === "guest"); on("guestBar", s === "guest" && phase === "play"); on("resultBar", s === "guest" && phase === "result");
+  on("giantBar", s === "giant"); on("sGiantDone", s === "giantDone");
+  on("menuBtn", ["eat", "guest", "giant", "giantDone"].includes(s));
+  on("hudName", !!me && !["title", "who"].includes(s)); on("hudHappy", !!me && !["title", "who"].includes(s));
+  if (me) { $("hudName").textContent = "😋 " + me.name; $("hudHappy").textContent = `💛 ${save.happy}`; }
+  cv.classList.toggle("eating", ["eat", "guest", "giant"].includes(s));
+  if (s === "title") { $("titleWho").textContent = me ? `Hi, ${me.name}!` : ""; startDemo(); }
+  if (s === "menu") { CUR = null; renderMenu(); }
+  HOLD.on = false;
+  placeDom();
+}
+function toast(text, sec = 2.4) { const t = $("toast"); t.textContent = text; t.hidden = false; t.style.animation = "none"; void t.offsetWidth; t.style.animation = ""; G.toastUntil = G.t + sec; }
+function serveFood(F, pos = { x: 640, y: 548 }) {
+  F.pos = pos; F.age = 0;
+  if (CUR && CUR !== F && screen !== "title") sfx("whoosh");
+  if (P.length || G.hasCrumbs) { G.sweep = .3; sfx("sweep"); }
+  CUR = F; G.autoNext = 0;
+}
+
+// ---------- Title demo: a pizza gets nibbled behind the title card, silently ----------
+const DEMO_KINDS = ["pizza", "cake", "cookies", "melon", "donuts"];
+let demoI = 0;
+function startDemo() {
+  const kind = DEMO_KINDS[demoI++ % DEMO_KINDS.length], F = makeFood(kind, FOODS[kind].ns[FOODS[kind].ns.length - 1]);
+  F.v = .85; serveFood(F, { x: 1160, y: 520 }); G.demoNext = G.t + 1;
+}
+function demoBite() {
+  const F = CUR; if (!F) return;
+  const p = F.parts.find(p => !p.done); if (!p) { startDemo(); return; }
+  const spot = opaqueSpot(F, p.k); if (spot) biteAt(spot[0], spot[1], true);
+}
+// A world point on a part that still has food on it, nearest the part's middle.
+function opaqueSpot(F, k) {
+  const p = F.parts[k]; if (!p || p.done) return null;
+  let best = null, bd = 1e9; const cx = p.c.x / F.ms, cy = p.c.y / F.ms;
+  for (const q of p.idx) { if (F.md[q * 4 + 3] < 100) continue; const i = q % F.mw, j = Math.floor(q / F.mw), d = (i - cx) ** 2 + (j - cy) ** 2; if (d < bd) { bd = d; best = q; } }
+  return best == null ? null : toWorld(F, (best % F.mw + .5) * F.ms, (Math.floor(best / F.mw) + .5) * F.ms);
+}
+
+// ---------- Who am I? ----------
+let whoNext = "title", delAsk = null;
+function openWho(next) { whoNext = next || "title"; renderWho(); setScreen("who"); setTimeout(() => { try { $("plName").focus(); } catch { } }, 30); }
+function renderWho() {
+  const box = $("plList"); box.innerHTML = "";
+  for (const p of roster.list) {
+    const row = document.createElement("div"); row.className = "plRow";
+    const b = document.createElement("button"); b.className = "pick alt" + (me && me.id === p.id ? " on" : ""); b.textContent = "😋 " + p.name;
+    b.onclick = () => { sfx("click"); loadPlayer(p.id); delAsk = null; afterWho(); };
+    const d = document.createElement("button"); d.className = "alt"; d.textContent = delAsk === p.id ? "Sure? 🗑" : "🗑"; d.setAttribute("aria-label", "Delete " + p.name);
+    d.onclick = () => {
+      sfx("click");
+      if (delAsk !== p.id) { delAsk = p.id; renderWho(); return; }
+      roster.list = roster.list.filter(x => x.id !== p.id); store.del("v1." + p.id);
+      if (me && me.id === p.id) { me = null; save = null; roster.last = null; }
+      store.set("players", roster); delAsk = null; renderWho();
+    };
+    row.append(b, d); box.append(row);
+  }
+  if (!roster.list.length) { const p = document.createElement("p"); p.textContent = "Type your name to start."; box.append(p); }
+}
+function addPlayer() {
+  const name = $("plName").value.trim().slice(0, 12); if (!name) { $("plName").focus(); return; }
+  sfx("yum");
+  const id = "p" + Date.now().toString(36) + ri(10, 99);
+  roster.list.push({ id, name }); store.set("players", roster); $("plName").value = "";
+  loadPlayer(id); persist(); afterWho();
+}
+function afterWho() { if (whoNext === "menu") setScreen("menu"); else setScreen("title"); }
+
+// ---------- Menu ----------
+function renderMenu() {
+  const grid = $("foodGrid"); grid.innerHTML = "";
+  for (const k of FOOD_KEYS) {
+    const D = FOODS[k], open = save.happy >= D.need, b = document.createElement("button");
+    b.id = "food_" + k; b.className = open ? "" : "locked"; b.disabled = !open;
+    b.innerHTML = `<span class="e">${D.e}</span><span>${open ? D.name : "🔒 💛 " + D.need}</span>`;
+    b.setAttribute("aria-label", open ? D.name : `${D.name}, locked`);
+    b.onclick = () => { sfx("click"); startEat(k); };
+    grid.append(b);
+  }
+  const gOpen = save.happy >= GIANT_NEED;
+  $("giantBtn").disabled = !gOpen; $("giantBtn").textContent = gOpen ? "🍪 The Giant Cookie" : `🔒 Giant Cookie: 💛 ${GIANT_NEED}`;
+  $("menuStats").textContent = `💛 ${save.happy} happy guest${save.happy === 1 ? "" : "s"} · 🍽️ ${save.plates} clean plate${save.plates === 1 ? "" : "s"} · 😋 ${save.bites} bites`;
+  const next = FOOD_KEYS.map(k => FOODS[k]).find(D => D.need > save.happy);
+  $("menuTip").textContent = next ? `Make ${next.need - save.happy} more guest${next.need - save.happy === 1 ? "" : "s"} happy to unlock ${next.e} ${next.name}!`
+    : gOpen ? "Everything's unlocked. Try the Giant Cookie!" : `Make ${GIANT_NEED - save.happy} more guest${GIANT_NEED - save.happy === 1 ? "" : "s"} happy for the Giant Cookie!`;
+}
+
+// ---------- Just eat ----------
+let eatKind = "pizza";
+function startEat(kind, n) {
+  eatKind = kind; const D = FOODS[kind];
+  setScreen("eat");
+  serveFood(makeFood(kind, n || pick(D.ns)));
+  $("eatName").textContent = `${D.e} ${D.name}`;
+  $("freshBtn").classList.remove("glow"); $("nextFoodBtn").classList.remove("glow");
+  if (save && !save.tipped) { toast("Hold the mouse down to munch!", 3); save.tipped = true; persist(); }
+}
+function nextFood() { const list = unlockedFoods(), i = list.indexOf(eatKind); startEat(list[(i + 1) % list.length]); }
+function cleanPlate() {
+  const F = CUR; F.cleared = true; F.shine = 1;
+  save.plates++; persist();
+  sfx("clean", 1, .25); sparkles(F.pos.x, F.pos.y, 16, 160);
+  toast("Clean plate! ✨");
+  $("freshBtn").classList.add("glow");
+  G.autoNext = G.t + 2.6;
+}
+
+// ---------- Hungry guests ----------
+function startGuests() { setScreen("guest"); nextGuest(); }
+function nextGuest() {
+  const list = unlockedFoods(), kinds = list.length > 1 ? list.filter(k => k !== lastKind) : list;
+  const kind = pick(kinds); lastKind = kind;
+  GUEST = pick(GUESTS.filter(g => g !== lastGuest)); lastGuest = GUEST;
+  beginOrder(makeOrder(kind, tierFor(save.happy)));
+}
+function beginOrder(O) {
+  ORDER = O; phase = "play"; G.mood = "idle"; G.chewUntil = 0;
+  serveFood(makeFood(O.kind, O.n));
+  setScreen("guest"); syncGuest();
+}
+function syncGuest() {
+  if (!ORDER) return;
+  const O = ORDER, b = $("bubble");
+  if (phase === "play") {
+    const hi = O.tries ? "Let's try that again!" : GUEST.hi;
+    b.innerHTML = `<span class="nm">${GUEST.name}: ${hi}</span>${orderHTML(O)}` + (O.help ? `<span class="help">${helpHTML(O)}</span>` : "");
+    $("helpBtn").textContent = O.help ? "🙈 Hide help" : "🤔 Help";
+    syncPlateCount();
+  }
+  $("guestBar").hidden = phase !== "play"; $("resultBar").hidden = phase !== "result";
+}
+function counts(F) { return { whole: F.parts.filter(p => !p.done && p.rem >= .9).length, nib: F.parts.filter(p => !p.done && p.rem < .9).length }; }
+function syncPlateCount() {
+  if (!CUR || !ORDER) return;
+  const { whole, nib } = counts(CUR);
+  $("plateCount").innerHTML = `On the plate: ${FR(whole, CUR.n)}` + (nib ? ` <span style="font-size:.8em">+ ${nib} bitten</span>` : "");
+}
+function serve() {
+  const F = CUR, O = ORDER; if (!F || !O || phase !== "play") return;
+  const { whole, nib } = counts(F);
+  if (nib) {
+    G.mood = "hmm"; sfx("hmm");
+    $("bubble").innerHTML = `<span class="nm">${GUEST.name}:</span><span class="big">Ooh, ${nib === 1 ? "a" : nib} ${plural(FOODS[O.kind], nib)} got nibbled!</span>Finish ${nib === 1 ? "it" : "them"} up so I can count.<span class="w">I asked for ${FR(O.num, O.den)}.</span>`;
+    return;
+  }
+  save.served++;
+  const ok = whole === O.leave, before = unlockedFoods().length, giantBefore = save.happy >= GIANT_NEED;
+  phase = "result";
+  if (ok) {
+    save.happy++; G.mood = "happy"; G.chewUntil = G.t + 1.6; sfx("yum"); hearts(GPOS.x, GPOS.y - 300, 9);
+    $("bubble").innerHTML = `<span class="nm">${GUEST.name}:</span><span class="big">${pick(YUM)}</span>${rightHTML(O)}`;
+    $("hudHappy").textContent = `💛 ${save.happy}`;
+    const now = unlockedFoods();
+    if (now.length > before) { const D = FOODS[now[now.length - 1]]; setTimeout(() => { toast(`New food! ${D.e} ${D.name}`, 3); sfx("unlock"); }, 700); }
+    else if (!giantBefore && save.happy >= GIANT_NEED) setTimeout(() => { toast("🍪 The Giant Cookie is ready!", 3.2); sfx("unlock"); }, 700);
+    $("againBtn").hidden = true;
+  } else {
+    G.mood = "hmm"; sfx("hmm"); O.missed = true;
+    const more = whole > O.leave;
+    $("bubble").innerHTML = `<span class="nm">${GUEST.name}:</span><span class="big">${whole === 0 ? "You ate it all! 😆" : `You left me ${FR(whole, O.n)}.`}</span>I asked for ${FR(O.num, O.den)}${O.phr === "eat" ? " to be eaten" : ""}. That's ${O.leave} ${plural(FOODS[O.kind], O.leave)} left for me.<span class="w">${more ? "Extra for me! I'll share it 😄" : "Still yummy! Want to try again?"}</span>`;
+    $("againBtn").hidden = false;
+  }
+  persist(); syncGuest();
+}
+function tryAgain() { const O = { ...ORDER, help: true, tries: ORDER.tries + 1 }; beginOrder(O); }
+
+// ---------- The Giant Cookie ----------
+const VMIN = 860 / 2880;
+function startGiant() {
+  setScreen("giant");
+  const F = makeFood("giant", 1, { res: .8, ms: 10, biteR: 150 });
+  F.v = F.vt = 1; serveFood(F, { x: 800, y: 470 });
+  F.age = .3; syncGiant();
+  toast("It's bigger than the screen! 😮", 3);
+}
+function giantCheck() {
+  const F = CUR; syncGiant();
+  if (remTotal(F) < .06) { giantDone(); return; }
+  if (F.vt > VMIN + .001 && visibleLeft(F) < .3) { F.vt = Math.max(VMIN, F.vt * .62); sfx("whoosh"); toast(F.vt <= VMIN + .001 ? "There it all is. Finish it!" : "There's MORE cookie!"); }
+}
+function visibleLeft(F) {
+  const [l0, t0] = toLocal(F, 0, 0), [l1, t1] = toLocal(F, 1600, 900);
+  const i0 = clamp(Math.floor(l0 / F.ms), 0, F.mw - 1), i1 = clamp(Math.ceil(l1 / F.ms), 0, F.mw - 1), j0 = clamp(Math.floor(t0 / F.ms), 0, F.mh - 1), j1 = clamp(Math.ceil(t1 / F.ms), 0, F.mh - 1);
+  let base = 0, now = 0;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * F.mw + i; if (!F.owner[q]) continue; base++; if (F.md[q * 4 + 3] >= 100) now++; }
+  return base ? now / base : 0;
+}
+function syncGiant() { if (CUR && CUR.giant) $("giantLeft").textContent = `🍪 Eaten: ${Math.min(100, Math.round((1 - remTotal(CUR)) * 100))}%`; }
+function giantDone() {
+  const F = CUR; F.cleared = true; finishPart(F, F.parts[0], true);
+  save.giant++; persist();
+  sfx("bigcrunch"); sfx("burp", 1, .7); confetti(160);
+  setTimeout(() => { if (screen === "giant") setScreen("giantDone"); }, 1300);
+}
+
+// ---------- Loop ----------
+let last = performance.now(), rafOn = true;
+function update(dt) {
+  G.t += dt;
+  const F = CUR;
+  if (F) {
+    F.age += dt; F.sc = F.giant ? 1 : F.age < .45 ? .6 + .4 * easeOutBack(F.age / .45) : 1;
+    F.pulse = Math.max(0, F.pulse - dt * 6);
+    const soft = ["cake", "donuts", "cupcakes", "melon"].includes(F.kind);
+    F.sqx = soft ? .03 * F.pulse : 0; F.sqy = soft ? -.04 * F.pulse : 0;
+    const j = soft ? 0 : 3 * F.pulse; F.jx = rnd(-j, j); F.jy = rnd(-j, j);
+    if (F.giant) { F.v += (F.vt - F.v) * Math.min(1, dt * 3); F.biteR = F.biteR0 / F.v; }
+    if (F.shine) F.shine = Math.max(0, F.shine - dt * .7);
+  }
+  MOUTH.close = Math.max(0, MOUTH.close - dt * 8);
+  if (HOLD.on && canBite() && G.t >= HOLD.next) { biteAt(PTR.x, PTR.y, true); HOLD.next = G.t + (screen === "giant" ? .13 : .2); }
+  if (screen === "title" && G.demoNext && G.t >= G.demoNext) { G.demoNext = G.t + .75; demoBite(); }
+  if (screen === "eat" && G.autoNext && G.t >= G.autoNext) { G.autoNext = 0; startEat(eatKind); }
+  if (G.sweep > 0) { G.sweep -= dt; if (G.sweep <= 0) { clx.save(); clx.setTransform(1, 0, 0, 1, 0, 0); clx.clearRect(0, 0, CL.width, CL.height); clx.restore(); G.sweep = 0; G.hasCrumbs = false; } }
+  if (P.length) G.hasCrumbs = true;
+  updateParticles(dt);
+  G.shake = Math.max(0, G.shake - dt * 30);
+  if (G.toastUntil && G.t > G.toastUntil) { $("toast").hidden = true; G.toastUntil = 0; }
+  if (screen === "guest" && G.mood === "happy" && G.chewUntil && G.t > G.chewUntil + 1.5) G.mood = "idle";
+}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#b47442"; ctx.fillRect(0, 0, cv.width, cv.height);
+  const sx = rnd(-G.shake, G.shake), sy = rnd(-G.shake, G.shake);
+  ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * (OX + sx * S), DPR * (OY + sy * S));
+  ctx.drawImage(BG, 0, 0, 1600, 900);
+  ctx.globalAlpha = G.sweep > 0 ? G.sweep / .3 : 1; ctx.drawImage(CL, 0, 0, 1600, 900); ctx.globalAlpha = 1;
+  if (CUR && screen !== "menu" && screen !== "who") { drawPlate(CUR); drawFood(CUR); if (screen === "guest" && ORDER && ORDER.help && phase === "play") drawHelp(CUR, ORDER); }
+  drawParticles();
+  if (screen === "guest" && GUEST) drawGuest(GUEST, G.mood, G.t, G.chewUntil > G.t);
+  drawMouth();
+}
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (rafOn) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+function pump(ms) { const n = Math.round(ms / (1000 / 60)); for (let i = 0; i < n; i++) update(1 / 60); draw(); }
+
+// ---------- Input ----------
+const toWorldPt = e => [(e.clientX - OX) / S, (e.clientY - OY) / S];
+cv.addEventListener("pointerdown", e => {
+  ac(); const [x, y] = toWorldPt(e); PTR.x = x; PTR.y = y; PTR.over = true;
+  if (!canBite() || screen === "title") return;
+  try { cv.setPointerCapture(e.pointerId); } catch { }
+  biteAt(x, y); HOLD.on = true; HOLD.next = G.t + .3;
+});
+cv.addEventListener("pointermove", e => { const [x, y] = toWorldPt(e); PTR.x = x; PTR.y = y; PTR.over = true; });
+cv.addEventListener("pointerleave", () => { PTR.over = false; });
+window.addEventListener("pointerup", () => { HOLD.on = false; });
+window.addEventListener("pointerdown", () => ac(), { capture: true });
+
+function wire() {
+  const btn = (id, f) => $(id).addEventListener("click", () => { sfx("click"); f(); });
+  btn("playBtn", () => { if (!me) openWho("menu"); else setScreen("menu"); });
+  btn("whoBtn", () => openWho("title"));
+  btn("whoBack", () => setScreen(me && whoNext === "menu" ? "menu" : "title"));
+  $("plAdd").addEventListener("click", addPlayer);
+  $("plName").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer(); });
+  btn("menuBtn", () => setScreen("menu"));
+  btn("soundBtn", () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; });
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  btn("guestsBtn", startGuests);
+  btn("giantBtn", startGiant);
+  btn("freshBtn", () => startEat(eatKind));
+  btn("nextFoodBtn", nextFood);
+  btn("helpBtn", () => { ORDER.help = !ORDER.help; syncGuest(); });
+  btn("restartBtn", () => beginOrder({ ...ORDER }));
+  $("serveBtn").addEventListener("click", serve);
+  btn("againBtn", tryAgain);
+  btn("nextGuestBtn", nextGuest);
+  btn("giantAgain", startGiant);
+  btn("giantMenu", () => setScreen("menu"));
+  window.addEventListener("resize", resize);
+}
+
+// ---------- Test hooks ----------
+function testPlayer(happy = 0, extra = {}) {
+  roster = { list: [{ id: "pt", name: "Tester" }], last: "pt" }; store.set("players", roster);
+  store.set("v1.pt", Object.assign(blankSave(), { happy, tipped: true }, extra)); loadPlayer("pt");
+}
+function eatPart(k) { for (let n = 0; n < 40 && CUR.parts[k] && !CUR.parts[k].done; n++) { const s = opaqueSpot(CUR, k); if (!s) break; biteAt(s[0], s[1]); pump(220); } return CUR.parts[k].done; }
+function eatDownTo(leave) { const F = CUR; for (let k = 0; k < F.n - leave; k++) eatPart(k); }
+function testSetup(name) {
+  const [a, b, c] = name.split("-");
+  switch (a) {
+    case "title": testPlayer(3); setScreen("title"); pump(2600); break;
+    case "who": testPlayer(3); roster.list.push({ id: "p2", name: "Sam" }); openWho("title"); break;
+    case "menu": testPlayer(b === "all" ? 12 : 5, { plates: 7, bites: 412 }); setScreen("menu"); break;
+    case "eat": testPlayer(12); startEat(b, c ? +c : undefined); pump(700); break;
+    case "bit": testPlayer(12); startEat(b, c ? +c : undefined); pump(600); for (let k = 0; k < CUR.n; k += 2) { const s = opaqueSpot(CUR, k); if (s) biteAt(s[0] + 15, s[1] - 10); pump(90); } eatPart(1); pump(300); break;
+    case "clean": testPlayer(12); startEat("pizza", 6); pump(600); for (let k = 0; k < 6; k++) eatPart(k); pump(500); break;
+    case "guest": {
+      testPlayer(b === "eq" || b === "eat" ? 9 : 0); setScreen("guest"); GUEST = GUESTS[c ? +c : 0];
+      const O = b === "eq" ? { kind: "donuts", n: 12, num: 1, den: 3, phr: "leave" } : b === "eat" ? { kind: "pizza", n: 8, num: 3, den: 8, phr: "eat" } : { kind: "pizza", n: 8, num: 3, den: 8, phr: "leave" };
+      O.leave = O.phr === "leave" ? O.num * O.n / O.den : O.n - O.num * O.n / O.den; O.help = b === "help" || b === "eq"; O.tries = 0;
+      beginOrder(O); pump(700);
+      if (b === "right") { eatDownTo(O.leave); serve(); pump(500); }
+      if (b === "wrong") { eatDownTo(O.leave - 1); serve(); pump(500); }
+      if (b === "nibble") { const s = opaqueSpot(CUR, 0); biteAt(s[0], s[1]); pump(300); serve(); pump(300); }
+      break;
+    }
+    case "unlock": testPlayer(0); setScreen("guest"); GUEST = GUESTS[3]; beginOrder({ kind: "cake", n: 4, num: 1, den: 4, phr: "leave", leave: 1, help: false, tries: 0 }); pump(600); eatDownTo(1); serve(); pump(900); break;
+    case "giant": {
+      testPlayer(12); startGiant(); pump(600);
+      if (b === "mid" || b === "done") { for (let n = 0; n < 600 && screen === "giant" && (b === "done" || CUR.vt > .99); n++) { const s = giantSpot(); if (!s) break; biteAt(s[0], s[1]); pump(60); } pump(b === "done" ? 1600 : 900); }
+      break;
+    }
+    default: setScreen("title");
+  }
+}
+// The opaque mask cell nearest the middle of the screen, as a world point.
+function giantSpot() {
+  const F = CUR; let best = null, bd = 1e18;
+  const [cx, cy] = toLocal(F, 800, 450);
+  for (let q = 0; q < F.owner.length; q++) { if (!F.owner[q] || F.md[q * 4 + 3] < 100) continue; const x = (q % F.mw + .5) * F.ms, y = (Math.floor(q / F.mw) + .5) * F.ms, d = (x - cx) ** 2 + (y - cy) ** 2; if (d < bd) { bd = d; best = [x, y]; } }
+  return best && toWorld(F, best[0], best[1]);
+}
+async function renderSound(name) {
+  const sr = 22050, a = new OfflineAudioContext(1, sr * 1.5, sr), g = a.createGain(); g.connect(a.destination);
+  SND[name](a, g, .01, 1);
+  const d = (await a.startRendering()).getChannelData(0);
+  let peak = 0, sum = 0, lastLoud = 0;
+  for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; sum += v * v; if (v > .01) lastLoud = i; }
+  return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4), len: +(lastLoud / sr).toFixed(2) };
+}
+if (DEBUG) {
+  window.__cr = {
+    get screen() { return screen; }, get phase() { return phase; }, get F() { return CUR; }, get O() { return ORDER; }, get save() { return save; }, get me() { return me; }, get P() { return P; }, get GUEST() { return GUEST; },
+    FOODS, FOOD_KEYS, GIANT_NEED, SND, SFXLOG, VMIN, pump, testSetup, biteAt, opaqueSpot, eatPart, eatDownTo, giantSpot, serve, makeFood, makeOrder, orderOptions, tierFor, counts, remTotal, visibleLeft, renderSound, setScreen, startEat, startGuests, beginOrder, unlockedFoods,
+    freeze(on) { rafOn = !on; }, toScreen: (x, y) => [OX + x * S, OY + y * S],
+  };
+}
+
+// ---------- Boot ----------
+wire(); resize();
+if (TEST) rafOn = !QS.has("freeze");
+if (TEST && QS.get("test")) testSetup(QS.get("test"));
+else setScreen("title");
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

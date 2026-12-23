@@ -1,7 +1,8 @@
 // Audits every food and order, renders every sound offline (not silent, not clipping, short), then plays by clicking:
 // Who am I?, bites with real mouse clicks (single, hold-to-munch, a miss), a clean plate, a nibbled serve, a right and a wrong
-// guest, every guest up to the Giant Cookie with unlocks in order, each food's bite sound, the giant cookie zooming out to the
-// end, and a reload that keeps progress. No console errors.
+// guest, every guest through the whole unlock track (new foods and giant foods in order), each food's bite sound, the giant
+// cookie zooming out to the end, every other giant food eaten to the end, a reload that keeps progress, and a save from
+// before v2 that keeps everything it had. No console errors.
 // Usage: node e2e/fuzz.mjs
 import { launch, pageUrl } from "./pw.mjs";
 
@@ -45,6 +46,27 @@ try {
   });
   ok(!audit.length, audit.join("\n"));
 
+  step = "audit giants";
+  const gaudit = await ev(() => {
+    const bad = [], { GIANTS, GIANT_KEYS, FOOD_KEYS, TRACK } = __cr;
+    if (GIANT_KEYS.length !== FOOD_KEYS.length || FOOD_KEYS.some(k => !GIANTS[k])) bad.push("a giant for every food: " + GIANT_KEYS.join());
+    if (GIANTS.cookies.need !== 12) bad.push("the Giant Cookie stays at 12: " + GIANTS.cookies.need);
+    const gn = GIANT_KEYS.map(k => GIANTS[k].need);
+    for (let i = 1; i < gn.length; i++) if (gn[i] - gn[i - 1] < 2 || gn[i] - gn[i - 1] > 3) bad.push(`giants come every 2-3 guests: ${gn.join()}`);
+    for (const k of FOOD_KEYS) if (GIANTS[k].need <= __cr.FOODS[k].need) bad.push(`${k}: the giant comes after the food`);
+    const needs = TRACK.filter(u => u.need > 0).map(u => u.need);
+    if (new Set(needs).size !== needs.length) bad.push("one unlock per happy guest count: " + needs.join());
+    for (const k of GIANT_KEYS) {
+      const F = __cr.makeFood("giant:" + k, 1, { res: .8, ms: 10, biteR: 150 }), vmin = Math.min(1500 / F.w, 860 / F.h);
+      if (F.parts.length !== 1 || !__cr.opaqueSpot(F, 0)) bad.push(`${k}: one giant piece with food on it`);
+      if (Math.max(F.w, F.h) < 2400 || Math.min(F.w, F.h) < 900) bad.push(`${k}: bigger than the screen (${Math.round(F.w)}x${Math.round(F.h)})`);
+      if (F.w * vmin > 1501 || F.h * vmin > 861) bad.push(`${k}: zooms out to fit`);
+      if (F.parts[0].base < 1500) bad.push(`${k}: mostly food (${F.parts[0].base} cells)`);
+    }
+    return bad;
+  });
+  ok(!gaudit.length, gaudit.join("\n"));
+
   step = "audit orders";
   const orders = await ev(() => {
     const bad = [], seen = { leave: 0, eat: 0, eq: 0 };
@@ -79,7 +101,11 @@ try {
   ok(await screen() === "menu", "adding a player goes to the menu");
   ok(await page.isDisabled("#food_choc"), "chocolate is locked at the start");
   ok(!(await page.isDisabled("#food_cake")), "cake is open at the start");
-  ok(await page.isDisabled("#giantBtn"), "the giant cookie is locked");
+  await click("giantsTab");
+  ok(await page.isDisabled("#giant_cookies"), "the giant cookie is locked");
+  ok(await page.locator("#foodGrid button").count() === 15, "the giants page lists every giant");
+  await click("giantsTab");
+  ok(await page.isDisabled("#food_tacos"), "tacos are locked at the start");
 
   step = "just eat: a click bites";
   await click("food_pizza"); await pump(600);
@@ -153,23 +179,30 @@ try {
   await click("againBtn"); await pump(600);
   ok(await ev(() => __cr.O.help && __cr.O.tries === 1 && __cr.F.parts.every(p => !p.done)), "Try again: a fresh one, with help on");
 
-  step = "guests: all the way to the giant cookie";
-  const unlockOrder = [];
-  for (let n = 0; n < 40 && await ev(() => __cr.save.happy) < 12; n++) {
-    const before = await ev(() => __cr.unlockedFoods().length);
+  step = "guests: the whole unlock track";
+  const unlockOrder = [], toasts = [];
+  for (let n = 0; n < 80 && await ev(() => __cr.save.happy) < 44; n++) {
+    const before = await ev(() => [...__cr.unlockedFoods(), ...__cr.unlockedGiants().map(k => "giant " + k)]);
     await ev(() => __cr.eatDownTo(__cr.O.leave));
     await click("serveBtn");
-    const s = await ev(() => ({ happy: __cr.save.happy, list: __cr.unlockedFoods(), tier: __cr.tierFor(__cr.save.happy) }));
-    if (s.list.length > before) unlockOrder.push(s.list.at(-1));
+    const after = await ev(() => [...__cr.unlockedFoods(), ...__cr.unlockedGiants().map(k => "giant " + k)]);
+    const fresh = after.filter(x => !before.includes(x));
+    ok(fresh.length <= 1, "one unlock at a time: " + fresh.join());
+    if (fresh.length) { unlockOrder.push(fresh[0]); await page.waitForTimeout(800); toasts.push(await page.textContent("#toast")); }
     await click("nextGuestBtn"); await pump(500);
   }
-  ok(await ev(() => __cr.save.happy) === 12, "twelve happy guests");
-  ok(unlockOrder.join() === "melon,donuts,cupcakes,pie,sushi", "foods unlock in order: " + unlockOrder.join());
+  ok(await ev(() => __cr.save.happy) === 44, "forty-four happy guests");
+  const wantOrder = "melon,donuts,cupcakes,pie,sushi,tacos,giant cookies,pancakes,giant pizza,sandwich,giant cake,nuggets,giant choc,berries,giant melon,pumpkin,giant donuts,giant cupcakes,giant pie,giant sushi,giant tacos,giant pancakes,giant sandwich,giant nuggets,giant berries,giant pumpkin";
+  ok(unlockOrder.join() === wantOrder, "unlocks come in order: " + unlockOrder.join());
+  ok(toasts[6].includes("The Giant Cookie is ready") && toasts[5].includes("New food! 🌮 Tacos"), "unlock toasts: " + toasts.slice(4, 8).join(" | "));
+  const pool = await ev(() => { const r = new Set(); for (let i = 0; i < 200; i++) { __cr.startGuests(); r.add(__cr.O.kind); } return [...r]; });
+  for (const k of ["tacos", "pancakes", "sandwich", "nuggets", "berries", "pumpkin"]) ok(pool.includes(k), `guests order the new foods too: ${k} (${pool.join()})`);
   const tierOrders = await ev(() => { const r = []; for (let i = 0; i < 30; i++) { __cr.startGuests(); r.push(__cr.O.phr); } return r; });
   ok(tierOrders.includes("eat"), "by now some guests ask you to eat a fraction");
 
   step = "each food sounds like itself";
-  const expect = { pizza: ["crunch", "cheesy"], cookies: ["crunch"], cake: ["squish"], choc: ["snap"], melon: ["slurp"], donuts: ["soft"], cupcakes: ["squish"], pie: ["flaky"], sushi: ["chew"] };
+  const expect = { pizza: ["crunch", "cheesy"], cookies: ["crunch"], cake: ["squish"], choc: ["snap"], melon: ["slurp"], donuts: ["soft"], cupcakes: ["squish"], pie: ["flaky"], sushi: ["chew"],
+    tacos: ["shell"], pancakes: ["fluffy"], sandwich: ["toasty"], nuggets: ["crispy"], berries: ["juicy"], pumpkin: ["creamy"] };
   for (const [k, sounds] of Object.entries(expect)) {
     await ev(k => __cr.startEat(k), k); await pump(500);
     await bitePart(0);
@@ -178,9 +211,9 @@ try {
   }
 
   step = "the giant cookie";
-  await click("menuBtn");
-  ok(!(await page.isDisabled("#giantBtn")), "the giant cookie unlocked");
-  await click("giantBtn"); await pump(400);
+  await click("menuBtn"); await click("giantsTab");
+  ok(!(await page.isDisabled("#giant_cookies")), "the giant cookie unlocked");
+  await click("giant_cookies"); await pump(400);
   ok(await screen() === "giant", "the giant cookie starts");
   const g0 = await ev(() => ({ v: __cr.F.v, w: __cr.F.w * __cr.F.v }));
   ok(g0.w > 1600 * 1.5, "it's bigger than the screen: " + g0.w);
@@ -194,16 +227,60 @@ try {
     if (done) break;
   }
   ok(vs.size >= 3, "it zooms out in steps: " + [...vs].join(" "));
-  ok(Math.min(...vs) <= await ev(() => __cr.VMIN + .001), "until all of it fits");
+  ok(Math.min(...vs) <= await ev(() => __cr.F.vmin + .001), "until all of it fits");
   await page.waitForTimeout(1600);
   ok(await screen() === "giantDone", "eating it all wins");
   ok(await ev(() => __cr.save.giant) === 1, "and counts");
+
+  step = "every other giant food";
+  for (const k of await ev(() => __cr.GIANT_KEYS.filter(k => k !== "cookies"))) {
+    await click("giantMenu"); await page.waitForTimeout(50);
+    if (await screen() !== "menu") await click("menuBtn");
+    ok((await page.textContent("#menuTitle")).includes("Giant"), "back on the giants page");
+    await click("giant_" + k); await pump(400);
+    ok(await screen() === "giant" && await ev(() => __cr.F.kind) === "giant:" + k, `${k}: the giant starts`);
+    const s = await ev(() => { const s = __cr.giantSpot(); return __cr.toScreen(s[0], s[1]); });
+    await page.mouse.click(s[0], s[1]); await pump(100);
+    const want = await ev(k => __cr.FOODS[k].snd(__cr.F, __cr.F.cx, __cr.F.cy), k), log = await ev(() => __cr.SFXLOG.slice(-3));
+    ok(log.includes(want) || (k === "pizza" && log.some(x => ["crunch", "cheesy"].includes(x))), `${k}: a giant bite sounds like ${want}: ${log.join()}`);
+    let zooms = new Set();
+    for (let n = 0; n < 900 && await screen() === "giant"; n++) {
+      const done = await ev(() => { for (let i = 0; i < 6; i++) { const s = __cr.giantSpot(); if (!s) return true; __cr.biteAt(s[0], s[1]); __cr.pump(60); if (__cr.F.cleared) return true; } return __cr.F.cleared; });
+      zooms.add(await ev(() => +__cr.F.vt.toFixed(3)));
+      if (done) break;
+    }
+    ok(zooms.size >= 2, `${k}: it zooms out: ${[...zooms].join(" ")}`);
+    await page.waitForTimeout(1500);
+    ok(await screen() === "giantDone", `${k}: eating it all wins`);
+    ok((await page.textContent("#gdP")).includes(await ev(k => __cr.GIANTS[k].one, k)), `${k}: the win card names it`);
+  }
+  ok(await ev(() => __cr.save.giant) === 15, "every giant counts");
 
   step = "reload keeps progress";
   await page.goto(pageUrl("?debug&test&freeze")); await page.waitForFunction(() => window.__cr);
   await click("playBtn");
   ok(await screen() === "menu", "the same player goes straight to the menu");
-  ok((await page.textContent("#menuStats")).includes("12 happy guests"), "progress is kept: " + await page.textContent("#menuStats"));
+  ok((await page.textContent("#menuStats")).includes("44 happy guests"), "progress is kept: " + await page.textContent("#menuStats"));
+
+  step = "a save from before v2";
+  // v1 shape: the same keys, no new fields. Everything it had stays open; new unlocks show up at its count.
+  await page.evaluate(() => {
+    localStorage.setItem("crumbs.test.players", JSON.stringify({ list: [{ id: "old1", name: "Oldie" }], last: "old1" }));
+    localStorage.setItem("crumbs.test.v1.old1", JSON.stringify({ happy: 12, served: 19, plates: 23, bites: 1500, giant: 3, tipped: true }));
+  });
+  await page.goto(pageUrl("?debug&test&freeze")); await page.waitForFunction(() => window.__cr);
+  await click("playBtn");
+  ok(await screen() === "menu", "the old player goes straight to the menu");
+  ok((await page.textContent("#menuStats")).includes("12 happy guests") && (await page.textContent("#menuStats")).includes("23 clean plates"), "old stats kept: " + await page.textContent("#menuStats"));
+  for (const k of ["pizza", "cookies", "cake", "choc", "melon", "donuts", "cupcakes", "pie", "sushi", "tacos"]) ok(!(await page.isDisabled("#food_" + k)), `old save: ${k} is open`);
+  ok(await page.isDisabled("#food_pancakes"), "old save: pancakes wait for 13");
+  ok((await page.textContent("#menuTip")).includes("Pancakes"), "and the tip says so: " + await page.textContent("#menuTip"));
+  await click("giantsTab");
+  ok(!(await page.isDisabled("#giant_cookies")), "old save: the Giant Cookie is still open");
+  ok(await page.isDisabled("#giant_pizza"), "old save: the Giant Pizza waits for 14");
+  await click("giant_cookies"); await pump(400);
+  ok(await screen() === "giant", "old save: the Giant Cookie still plays");
+  ok(await ev(() => __cr.save.giant === 3 && __cr.save.served === 19), "old save: counters intact");
 
   ok(!errors.length, "console errors:\n" + errors.join("\n"));
   console.log("fuzz: ok");

@@ -46,6 +46,8 @@ button.glow{animation:glow 1s infinite alternate}
 #foodGrid button .e{font-size:calc(var(--s)*58px);line-height:1.1}
 #foodGrid button.locked .e{filter:grayscale(1);opacity:.45}
 #foodGrid button.locked{color:#a58866}
+#foodGrid button .l{white-space:normal;line-height:1.1}
+#foodGrid.giants button .e{font-size:calc(var(--s)*66px);line-height:1}
 #bubble{position:absolute;background:#fff;border:calc(var(--s)*5px) solid var(--ink);border-radius:calc(var(--s)*28px);padding:calc(var(--s)*14px) calc(var(--s)*22px);font-size:calc(var(--s)*26px);font-weight:800;line-height:1.3;text-align:center;box-shadow:0 8px 24px #0003}
 #bubble::after{content:"";position:absolute;bottom:calc(var(--s)*-30px);left:52%;border:calc(var(--s)*15px) solid transparent;border-top:calc(var(--s)*22px) solid var(--ink)}
 #bubble .nm{font-size:.8em;color:#b0703a;display:block}
@@ -102,11 +104,11 @@ button.glow{animation:glow 1s infinite alternate}
   </section>
 
   <section id="sMenu" class="card wide" hidden>
-    <h2>What's for snack?</h2>
+    <h2 id="menuTitle">What's for snack?</h2>
     <p id="menuStats" class="who"></p>
     <div class="row">
       <button id="guestsBtn" class="green">🙋 Hungry guests</button>
-      <button id="giantBtn">🍪 The Giant Cookie</button>
+      <button id="giantsTab">😮 Giant foods</button>
     </div>
     <div id="foodGrid"></div>
     <p id="menuTip" class="small"></p>
@@ -131,9 +133,9 @@ button.glow{animation:glow 1s infinite alternate}
   <div id="giantBar" class="bar" hidden><span class="pill" id="giantLeft"></span></div>
 
   <section id="sGiantDone" class="card" hidden>
-    <span class="bigE">🍪😋</span>
+    <span class="bigE" id="gdE">🍪😋</span>
     <h2>You ate the WHOLE thing!</h2>
-    <p>A cookie bigger than the screen, gone. Every last crumb.</p>
+    <p id="gdP">A cookie bigger than the screen, gone. Every last crumb.</p>
     <div class="row">
       <button id="giantAgain" class="alt">🍪 Another giant one</button>
       <button id="giantMenu" class="green">🍽️ Menu</button>
@@ -240,6 +242,36 @@ const SND = {
   },
   chew(a, o, t, p = 1) {
     for (let k = 0; k < 2; k++) { nz(a, o, t + k * .17, .13, { type: "lowpass", f: 650 * p, f2: 340, Q: 2, vol: .4, att: .02 }); os(a, o, t + k * .17, .1, 120 * p, { f2: 80, vol: .07, att: .02 }); }
+  },
+  shell(a, o, t, p = 1) {
+    let tt = t;
+    for (let k = 0; k < 6; k++) { nz(a, o, tt, rnd(.012, .03), { f: rnd(2600, 5600) * p, Q: rnd(1, 2.2), vol: rnd(.3, .48) }); tt += rnd(.01, .024); }
+    nz(a, o, t, .06, { type: "lowpass", f: 600 * p, vol: .24 });
+    SND.squish(a, o, t + .09, p * 1.4, .45);
+  },
+  fluffy(a, o, t, p = 1) {
+    nz(a, o, t, .24, { type: "lowpass", f: 240 * p, f2: 720 * p, Q: 3, vol: .38, att: .04 });
+    nz(a, o, t + .06, .12, { f: 1800 * p, Q: 4, vol: .1, att: .02 });
+    os(a, o, t, .18, 140 * p, { f2: 100, vol: .08, att: .03 });
+  },
+  toasty(a, o, t, p = 1) {
+    let tt = t;
+    for (let k = 0; k < 4; k++) { nz(a, o, tt, rnd(.02, .04), { f: rnd(1800, 3800) * p, Q: 1.2, vol: rnd(.3, .45) }); tt += rnd(.02, .04); }
+    nz(a, o, t + .09, .16, { type: "lowpass", f: 700 * p, f2: 350, Q: 2, vol: .32, att: .02 });
+  },
+  crispy(a, o, t, p = 1) {
+    for (let k = 0; k < 8; k++) nz(a, o, t + k * .014 + rnd(0, .006), rnd(.012, .025), { f: rnd(2200, 3600) * p, Q: 3, vol: rnd(.28, .42) });
+    os(a, o, t, .07, 220 * p, { f2: 110, vol: .12 });
+    nz(a, o, t + .12, .1, { type: "lowpass", f: 500 * p, vol: .18, att: .02 });
+  },
+  juicy(a, o, t, p = 1) {
+    nz(a, o, t, .18, { f: 900 * p, f2: 2400 * p, Q: 5, vol: .6, att: .03 });
+    SND.squish(a, o, t + .02, p * 1.6, .5);
+  },
+  creamy(a, o, t, p = 1) {
+    SND.squish(a, o, t, p * .85, .8);
+    nz(a, o, t + .17, .04, { f: 1400 * p, Q: 3, vol: .2, att: .005 });
+    nz(a, o, t + .22, .04, { f: 1150 * p, Q: 3, vol: .15, att: .005 });
   },
   bigcrunch(a, o, t, p = 1) { SND.crunch(a, o, t, .8 * p); SND.crunch(a, o, t + .07, .68 * p); os(a, o, t, .12, 90, { f2: 45, vol: .28 }); },
   gulp(a, o, t, p = 1) { os(a, o, t, .14, 380 * p, { f2: 150, vol: .2, att: .01 }); nz(a, o, t, .1, { type: "lowpass", f: 500, vol: .1 }); },
@@ -392,6 +424,81 @@ function drawCupcake(c, x, y, cell, i) {
   circle(c, x + r * .04, y + r * .02, r * .15); c.fillStyle = radial(c, x - r * .02, y - r * .04, 1, r * .16, [[0, "#ff6b6b"], [1, "#b5172b"]]); c.fill();
   c.strokeStyle = "#5c8a2e"; c.lineWidth = 3; c.beginPath(); c.moveTo(x + r * .08, y - r * .1); c.quadraticCurveTo(x + r * .2, y - r * .3, x + r * .32, y - r * .28); c.stroke();
 }
+// A taco from the side: the fillings peek over a half-moon shell.
+function drawTaco(c, x, y, cell, i) {
+  const r = cell * .44, sy = y - r * .16;
+  c.fillStyle = "#7a3f1e"; for (let k = 0; k < 8; k++) { circle(c, x - r * .8 + k * r * .23, sy - r * .06, r * .15); c.fill(); }
+  c.beginPath(); c.moveTo(x - r * .97, sy + 4);
+  for (let k = 0; k <= 18; k++) { const t = k / 18; c.lineTo(x - r * .97 + t * r * 1.94, sy - r * (.26 + .09 * Math.sin(k * 2.1 + i))); }
+  c.lineTo(x + r * .97, sy + 4); c.closePath(); c.fillStyle = "#79c447"; c.fill();
+  c.strokeStyle = "#4f9a2c"; c.lineWidth = 2; c.stroke();
+  for (let k = 0; k < 4; k++) { const px = x - r * .62 + k * r * .4 + rnd(-6, 6); c.fillStyle = "#e8423a"; c.beginPath(); c.roundRect(px - r * .08, sy - r * .3 + rnd(-4, 4), r * .16, r * .14, 3); c.fill(); }
+  c.strokeStyle = "#ffb627"; c.lineWidth = 3.5; c.lineCap = "round";
+  for (let k = 0; k < 9; k++) { const px = x + rnd(-.8, .8) * r, py = sy - r * rnd(.12, .3); c.beginPath(); c.moveTo(px, py); c.lineTo(px + rnd(-8, 8), py - rnd(6, 12)); c.stroke(); }
+  c.beginPath(); c.arc(x, sy, r, 0, Math.PI); c.closePath();
+  const g = c.createLinearGradient(0, sy, 0, sy + r); g.addColorStop(0, "#ffd873"); g.addColorStop(1, "#e3a13a"); c.fillStyle = g; c.fill();
+  c.fillStyle = "rgba(190,110,30,.35)"; for (let k = 0; k < 18; k++) { const a = rnd(.15, Math.PI - .15), d = rnd(.2, .9) * r; circle(c, x + Math.cos(a) * d, sy + Math.sin(a) * d, rnd(2, 4.5)); c.fill(); }
+  c.strokeStyle = "#c9862a"; c.lineWidth = 4; c.beginPath(); c.arc(x, sy, r - 2, .05, Math.PI - .05); c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 5; c.beginPath(); c.arc(x, sy, r * .78, Math.PI * .62, Math.PI * .85); c.stroke();
+}
+// A stack of pancakes from above: butter, syrup and a blueberry on each slice.
+function drawPancakes(c, cx, cy, R, parts) {
+  for (const [d, col] of [[24, "#b9742f"], [18, "#f1d08f"], [12, "#c4823c"], [6, "#f1d08f"]]) { c.fillStyle = col; circle(c, cx, cy + d, R); c.fill(); }
+  circle(c, cx, cy, R); c.fillStyle = radial(c, cx - R * .2, cy - R * .2, R * .1, R, [[0, "#f6cd82"], [.8, "#e2a352"], [1, "#c98638"]]); c.fill();
+  c.fillStyle = "rgba(255,236,190,.45)"; for (let i = 0; i < 40; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R * .9; circle(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd(3, 8)); c.fill(); }
+  blobPath(c, cx, cy, R * .5, .14, 48); c.fillStyle = "rgba(170,85,20,.72)"; c.fill();
+  for (let k = 0; k < 3; k++) { const a = rnd(0, TAU); c.save(); c.translate(cx, cy); c.rotate(a); c.beginPath(); c.ellipse(R * .55, 0, R * .3, R * .07, 0, 0, TAU); c.fill(); c.restore(); }
+  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 6; c.lineCap = "round"; c.beginPath(); c.arc(cx, cy, R * .38, Math.PI * 1.1, Math.PI * 1.45); c.stroke();
+  c.save(); c.translate(cx, cy); c.rotate(.3); c.fillStyle = "#f2cf5b"; c.beginPath(); c.roundRect(-R * .13, -R * .1, R * .26, R * .24, 8); c.fill(); c.fillStyle = "#fff3b0"; c.beginPath(); c.roundRect(-R * .13, -R * .13, R * .26, R * .22, 8); c.fill(); c.restore();
+  for (const p of parts) { const m = (p.a + p.b) / 2, x = cx + Math.cos(m) * R * .74, y = cy + Math.sin(m) * R * .74; circle(c, x, y, R * .065); c.fillStyle = "#3c4aa0"; c.fill(); c.fillStyle = "rgba(255,255,255,.45)"; circle(c, x - R * .02, y - R * .02, R * .02); c.fill(); }
+}
+// Bread squares with the filling showing along the cuts.
+function fillStrip(c, x0, y0, x1, y1) {
+  const vert = x0 === x1, len = vert ? y1 - y0 : x1 - x0;
+  c.save(); c.translate(x0, y0); if (!vert) c.rotate(-Math.PI / 2), c.scale(-1, 1);
+  c.fillStyle = "#f7c948"; c.fillRect(-9, 0, 18, len);
+  c.beginPath(); c.moveTo(-7, 0); for (let t = 0; t <= len; t += 10) c.lineTo(-7 - 3 * Math.sin(t * .3), t); for (let t = len; t >= 0; t -= 10) c.lineTo(7 + 3 * Math.sin(t * .3 + 1), t); c.closePath(); c.fillStyle = "#6cbf4a"; c.fill();
+  c.fillStyle = "#e5484d"; for (let t = 8; t < len - 8; t += 34) c.fillRect(-3, t, 6, 18);
+  c.restore();
+}
+function sandwichFood(n, cut = true) {
+  const [cols, rows] = GRIDS[n], cell = n === 4 ? 200 : n === 6 ? 175 : 150, pad = 22, W = cols * cell, H = rows * cell, w = W + 2 * pad, h = H + 2 * pad, parts = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const p = new Path2D(); p.rect(pad + i * cell, pad + j * cell, cell, cell); parts.push({ path: p, c: { x: pad + (i + .5) * cell, y: pad + (j + .5) * cell }, area: cell * cell }); }
+  const draw = c => {
+    if (!cut) { c.beginPath(); c.moveTo(pad - 12, pad + 20); for (let t = 0; t <= 1; t += .02) c.lineTo(pad - 12 + Math.sin(t * 60) * 6, pad + 20 + t * (H - 40)); c.lineTo(pad + 20, pad + H - 20); c.lineTo(pad + 20, pad + 20); c.closePath(); c.fillStyle = "#6cbf4a"; c.fill(); c.fillStyle = "#f7c948"; c.beginPath(); c.moveTo(pad + W - 60, pad + H - 20); c.lineTo(pad + W + 16, pad + H + 14); c.lineTo(pad + W - 20, pad + H - 60); c.fill(); }
+    c.beginPath(); c.roundRect(pad, pad, W, H, 34); c.fillStyle = "#c58a48"; c.fill();
+    c.beginPath(); c.roundRect(pad + 11, pad + 11, W - 22, H - 22, 26); c.fillStyle = radial(c, pad + W * .4, pad + H * .4, 10, Math.max(W, H) * .7, [[0, "#fdf0d2"], [1, "#f0d29a"]]); c.fill();
+    c.fillStyle = "rgba(190,140,80,.35)"; for (let k = 0; k < W * H / 900; k++) { c.beginPath(); c.ellipse(pad + rnd(18, W - 18), pad + rnd(18, H - 18), rnd(1.5, 3.5), rnd(1, 2.5), rnd(0, 3), 0, TAU); c.fill(); }
+    if (!cut) return;
+    for (let i = 1; i < cols; i++) fillStrip(c, pad + i * cell, pad + 4, pad + i * cell, pad + H - 4);
+    for (let j = 1; j < rows; j++) fillStrip(c, pad + 4, pad + j * cell, pad + W - 4, pad + j * cell);
+    c.save(); c.globalCompositeOperation = "destination-out"; c.lineWidth = 4;
+    for (let i = 1; i < cols; i++) { c.beginPath(); c.moveTo(pad + i * cell, 0); c.lineTo(pad + i * cell, h); c.stroke(); }
+    for (let j = 1; j < rows; j++) { c.beginPath(); c.moveTo(0, pad + j * cell); c.lineTo(w, pad + j * cell); c.stroke(); }
+    c.restore();
+  };
+  return { w, h, cx: w / 2, cy: h / 2, R: Math.max(w, h) / 2, parts, draw };
+}
+function drawNugget(c, x, y, cell) {
+  const r = cell * .4;
+  blobPath(c, x, y, r, .09, 30); c.fillStyle = radial(c, x - r * .25, y - r * .3, r * .1, r * 1.05, [[0, "#f4c878"], [1, "#c5813a"]]); c.fill();
+  c.strokeStyle = "rgba(140,80,30,.45)"; c.lineWidth = 3; c.stroke();
+  for (let k = 0; k < 34; k++) { const a = rnd(0, TAU), d = Math.sqrt(Math.random()) * r * .82; c.fillStyle = k % 2 ? "rgba(255,232,170,.6)" : "rgba(150,88,36,.4)"; circle(c, x + Math.cos(a) * d, y + Math.sin(a) * d, rnd(1.5, 3.5)); c.fill(); }
+  c.fillStyle = "rgba(255,255,255,.3)"; c.beginPath(); c.ellipse(x - r * .3, y - r * .38, r * .28, r * .12, -.5, 0, TAU); c.fill();
+}
+const drawBerry = (c, x, y, cell) => strawberry(c, x, y + cell * .02, cell * .4, rnd(-.3, .3));
+// A slice of pumpkin roll: orange cake rolled up with a cream spiral, dusted with sugar.
+function drawPumpkin(c, x, y, cell) {
+  const r = cell * .45;
+  circle(c, x, y, r); c.fillStyle = "#a9551f"; c.fill();
+  circle(c, x, y, r * .93); c.fillStyle = radial(c, x, y, r * .1, r, [[0, "#f0a050"], [1, "#d97b30"]]); c.fill();
+  c.strokeStyle = "#fff6e2"; c.lineWidth = r * .12; c.lineCap = "round"; c.beginPath();
+  const turns = 2.4, a0 = rnd(0, TAU);
+  for (let k = 0; k <= 120; k++) { const t = k / 120, a = a0 + t * turns * TAU, d = r * (.08 + .74 * t); k ? c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d) : c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+  c.stroke();
+  c.fillStyle = "rgba(120,55,15,.35)"; for (let k = 0; k < 20; k++) { const a = rnd(0, TAU), d = rnd(.1, .85) * r; circle(c, x + Math.cos(a) * d, y + Math.sin(a) * d, rnd(1, 2.2)); c.fill(); }
+  c.fillStyle = "rgba(255,255,255,.85)"; for (let k = 0; k < 40; k++) { const a = rnd(0, TAU), d = rnd(.9, 1) * r; circle(c, x + Math.cos(a) * d, y + Math.sin(a) * d, rnd(1, 2.4)); c.fill(); }
+}
 
 // ---------- Food builders ----------
 const GRIDS = { 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 10: [5, 2], 12: [4, 3] };
@@ -425,34 +532,68 @@ function melonFood(n) {
   return { w, h, cx, cy, R, parts, draw: c => { drawMelon(c, cx, cy, R, parts); cutWedges(c, cx, cy, R + 8, parts.slice(1)); } };
 }
 
+// A whole food (no cuts), drawn at its normal size; the giants scale this up.
+function wholeWedge(R, art, drop = 0, cut = 8) {
+  const pad = 14, w = 2 * (R + pad), h = w + drop, cx = R + pad, cy = R + pad, parts = wedgeParts(cx, cy, R, cut, -Math.PI / 2);
+  return { w, h, R, draw: c => art(c, cx, cy, R, parts) };
+}
+function wholeOne(art, cell = 170) { const pad = 20, w = cell + 2 * pad; return { w, h: w, R: cell / 2, draw: c => art(c, w / 2, w / 2, cell, 0) }; }
+const round = (x, y, cell) => circPath(x, y, cell * .48);
+
 // Unlocks are counted in happy guests. Each food splits into equal pieces, which is what the guests' fractions count.
+// After sushi, new foods and giant foods take turns, a new unlock every one to three happy guests.
 const FOODS = {
-  pizza: { name: "Pizza", e: "🍕", need: 0, ns: [4, 6, 8], word: "the pizza", piece: ["slice", "slices"], plate: "round", rim: "#f5d58c", build: n => wedgeFood(n, 272, drawPizza), snd: (F, lx, ly) => Math.hypot(lx - F.cx, ly - F.cy) > F.R * .84 ? "crunch" : "cheesy", crust: "crunch" },
-  cookies: { name: "Cookies", e: "🍪", need: 0, ns: [4, 6, 8, 10, 12], word: "the cookies", piece: ["cookie", "cookies"], plate: "tray", rim: "#f6dcaa", build: n => gridFood(n, n <= 6 ? 170 : n <= 8 ? 150 : 140, (c, x, y, cell) => drawCookie(c, x, y, cell * .43), (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "crunch" },
-  cake: { name: "Cake", e: "🍰", need: 0, ns: [4, 6, 8], word: "the cake", piece: ["slice", "slices"], plate: "round", rim: "#f7d98e", build: n => wedgeFood(n, 262, drawCake, 22), snd: () => "squish" },
-  choc: { name: "Chocolate", e: "🍫", need: 1, ns: [6, 8, 10, 12], word: "the chocolate bar", piece: ["square", "squares"], plate: "board", rim: "#9a6644", build: n => gridFood(n, n <= 8 ? 135 : 112, drawChocSquare, (x, y, cell) => rrPath(x - cell / 2 + 2, y - cell / 2 + 2, cell - 4, cell - 4, 10), 18), snd: () => "snap" },
-  melon: { name: "Watermelon", e: "🍉", need: 2, ns: [4, 6, 8], word: "the watermelon", piece: ["wedge", "wedges"], plate: "tray", rim: "#ffa3ac", juice: true, build: melonFood, snd: () => "slurp" },
-  donuts: { name: "Donuts", e: "🍩", need: 4, ns: [6, 12], word: "the donuts", piece: ["donut", "donuts"], plate: "box", rim: "#f2d0a0", build: n => gridFood(n, n === 6 ? 175 : 140, (c, x, y, cell, i) => drawDonut(c, x, y, cell * .45, i), (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "soft" },
-  cupcakes: { name: "Cupcakes", e: "🧁", need: 6, ns: [4, 6, 9], word: "the cupcakes", piece: ["cupcake", "cupcakes"], plate: "round", rim: "#f7e0b0", build: n => gridFood(n, n === 4 ? 175 : 150, drawCupcake, (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "squish" },
-  pie: { name: "Cherry Pie", e: "🥧", need: 8, ns: [4, 6, 8], word: "the pie", piece: ["slice", "slices"], plate: "round", rim: "#f2c27f", build: n => wedgeFood(n, 268, drawPie), snd: () => "flaky" },
-  sushi: { name: "Sushi", e: "🍣", need: 10, ns: [6, 8, 10], word: "the sushi", piece: ["roll", "rolls"], plate: "board", rim: "#fffaf0", build: n => gridFood(n, 125, drawMaki, (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "chew" },
+  pizza: { name: "Pizza", one: "pizza", e: "🍕", need: 0, ns: [4, 6, 8], word: "the pizza", piece: ["slice", "slices"], plate: "round", rim: "#f5d58c", build: n => wedgeFood(n, 272, drawPizza), whole: () => wholeWedge(272, drawPizza), snd: (F, lx, ly) => Math.hypot(lx - F.cx, ly - F.cy) > F.R * .84 ? "crunch" : "cheesy", crust: "crunch" },
+  cookies: { name: "Cookies", one: "cookie", e: "🍪", need: 0, ns: [4, 6, 8, 10, 12], word: "the cookies", piece: ["cookie", "cookies"], plate: "tray", rim: "#f6dcaa", build: n => gridFood(n, n <= 6 ? 170 : n <= 8 ? 150 : 140, (c, x, y, cell) => drawCookie(c, x, y, cell * .43), (x, y, cell) => circPath(x, y, cell * .48)), snd: () => "crunch" },
+  cake: { name: "Cake", one: "cake", e: "🍰", need: 0, soft: true, ns: [4, 6, 8], word: "the cake", piece: ["slice", "slices"], plate: "round", rim: "#f7d98e", build: n => wedgeFood(n, 262, drawCake, 22), whole: () => wholeWedge(262, drawCake, 22), snd: () => "squish" },
+  choc: { name: "Chocolate", one: "chocolate", e: "🍫", need: 1, ns: [6, 8, 10, 12], word: "the chocolate bar", piece: ["square", "squares"], plate: "board", rim: "#9a6644", build: n => gridFood(n, n <= 8 ? 135 : 112, drawChocSquare, (x, y, cell) => rrPath(x - cell / 2 + 2, y - cell / 2 + 2, cell - 4, cell - 4, 10), 18), whole: () => wholeOne(drawChocSquare), snd: () => "snap" },
+  melon: { name: "Watermelon", one: "watermelon", e: "🍉", need: 2, soft: true, ns: [4, 6, 8], word: "the watermelon", piece: ["wedge", "wedges"], plate: "tray", rim: "#ffa3ac", juice: true, build: melonFood, whole: () => { const R = 290, pad = 14, w = 2 * (R + pad); return { w, h: R + 2 * pad, R, draw: c => drawMelon(c, R + pad, R + pad, R, wedgeParts(R + pad, R + pad, R, 6, Math.PI, Math.PI)) }; }, snd: () => "slurp" },
+  donuts: { name: "Donuts", one: "donut", e: "🍩", need: 4, soft: true, ns: [6, 12], word: "the donuts", piece: ["donut", "donuts"], plate: "box", rim: "#f2d0a0", build: n => gridFood(n, n === 6 ? 175 : 140, (c, x, y, cell, i) => drawDonut(c, x, y, cell * .45, i), round), whole: () => wholeOne((c, x, y, cell, i) => drawDonut(c, x, y, cell * .45, i)), snd: () => "soft" },
+  cupcakes: { name: "Cupcakes", one: "cupcake", e: "🧁", need: 6, soft: true, ns: [4, 6, 9], word: "the cupcakes", piece: ["cupcake", "cupcakes"], plate: "round", rim: "#f7e0b0", build: n => gridFood(n, n === 4 ? 175 : 150, drawCupcake, round), whole: () => wholeOne(drawCupcake), snd: () => "squish" },
+  pie: { name: "Cherry Pie", one: "cherry pie", e: "🥧", need: 8, ns: [4, 6, 8], word: "the pie", piece: ["slice", "slices"], plate: "round", rim: "#f2c27f", build: n => wedgeFood(n, 268, drawPie), whole: () => wholeWedge(268, drawPie), snd: () => "flaky" },
+  sushi: { name: "Sushi", one: "sushi roll", e: "🍣", need: 10, ns: [6, 8, 10], word: "the sushi", piece: ["roll", "rolls"], plate: "board", rim: "#fffaf0", build: n => gridFood(n, 125, drawMaki, round), whole: () => wholeOne(drawMaki, 130), snd: () => "chew" },
+  tacos: { name: "Tacos", one: "taco", e: "🌮", need: 11, ns: [4, 6, 8], word: "the tacos", piece: ["taco", "tacos"], plate: "tray", rim: "#f8dc8c", build: n => gridFood(n, n === 4 ? 190 : n === 6 ? 170 : 150, drawTaco, round), whole: () => wholeOne(drawTaco), snd: () => "shell" },
+  pancakes: { name: "Pancakes", one: "pancake", e: "🥞", need: 13, soft: true, ns: [4, 6, 8], word: "the pancakes", piece: ["slice", "slices"], plate: "round", rim: "#f7e0b0", build: n => wedgeFood(n, 250, drawPancakes, 24), whole: () => wholeWedge(250, drawPancakes, 24), snd: () => "fluffy" },
+  sandwich: { name: "Sandwich", one: "sandwich", e: "🥪", need: 15, ns: [4, 6, 9], word: "the sandwich", piece: ["square", "squares"], plate: "board", rim: "#fbefd2", build: n => sandwichFood(n), whole: () => sandwichFood(4, false), snd: () => "toasty" },
+  nuggets: { name: "Nuggets", one: "nugget", e: "🍗", need: 18, ns: [6, 8, 10, 12], word: "the nuggets", piece: ["nugget", "nuggets"], plate: "basket", rim: "#fbf0dc", build: n => gridFood(n, n === 6 ? 160 : n === 8 ? 145 : 130, drawNugget, round), whole: () => wholeOne(drawNugget), snd: () => "crispy" },
+  berries: { name: "Strawberries", one: "strawberry", e: "🍓", need: 21, soft: true, juice: true, ns: [6, 8, 10, 12], word: "the strawberries", piece: ["strawberry", "strawberries"], plate: "box", rim: "#ffc9cf", build: n => gridFood(n, n === 6 ? 160 : n === 8 ? 145 : 130, drawBerry, round), whole: () => wholeOne(drawBerry), snd: () => "juicy" },
+  pumpkin: { name: "Pumpkin Roll", one: "pumpkin roll", e: "🎃", need: 24, soft: true, ns: [4, 6, 8], word: "the pumpkin roll", piece: ["slice", "slices"], plate: "tray", rim: "#fff1d6", build: n => gridFood(n, n === 4 ? 175 : n === 6 ? 160 : 145, drawPumpkin, round), whole: () => wholeOne(drawPumpkin), snd: () => "creamy" },
 };
 const FOOD_KEYS = Object.keys(FOODS);
-const GIANT_NEED = 12;
-const GIANT = {
-  name: "The Giant Cookie", e: "🍪", word: "the giant cookie", piece: ["cookie", "cookies"], plate: "none", rim: "#f6dcaa", snd: () => "bigcrunch",
+const cap = s => s.replace(/\b\w/g, m => m.toUpperCase());
+// A giant version of every food. The Giant Cookie came first (12); the rest follow every two or three happy guests.
+const GIANT_NEEDS = { cookies: 12, pizza: 14, cake: 17, choc: 20, melon: 23, donuts: 26, cupcakes: 28, pie: 30, sushi: 32, tacos: 34, pancakes: 36, sandwich: 38, nuggets: 40, berries: 42, pumpkin: 44 };
+const GIANTS = {};
+for (const k of FOOD_KEYS) {
+  const B = FOODS[k];
+  GIANTS[k] = {
+    key: k, name: "The Giant " + cap(B.one), one: B.one, e: B.e, need: GIANT_NEEDS[k], word: "the giant " + B.one, piece: [B.one, B.one + "s"], plate: "none", rim: B.rim, juice: B.juice, snd: B.snd,
+    // The normal drawing, scaled up until it's far bigger than the screen.
+    build() {
+      const s = B.whole(), k = Math.min(Math.max(2880 / Math.max(s.w, s.h), 1300 / Math.min(s.w, s.h)), 4200 / Math.max(s.w, s.h)), w = s.w * k, h = s.h * k, p = new Path2D();
+      p.rect(0, 0, w, h);
+      return { w, h, cx: w / 2, cy: h / 2, R: s.R * k, parts: [{ path: p, c: { x: w / 2, y: h / 2 }, area: w * h }], draw: c => { c.save(); c.scale(k, k); s.draw(c); c.restore(); } };
+    },
+  };
+}
+Object.assign(GIANTS.cookies, {
+  snd: () => "bigcrunch",
   build() { const R = 1360, pad = 40, w = 2 * (R + pad); return { w, h: w, cx: w / 2, cy: w / 2, R, parts: [{ path: circPath(w / 2, w / 2, R * 1.08), c: { x: w / 2, y: w / 2 }, area: Math.PI * R * R }], draw: c => drawCookie(c, w / 2, w / 2, R) }; },
-};
+});
+const GIANT_KEYS = Object.keys(GIANTS).sort((a, b) => GIANTS[a].need - GIANTS[b].need);
 const unlockedFoods = (happy = save ? save.happy : 0) => FOOD_KEYS.filter(k => FOODS[k].need <= happy);
+const unlockedGiants = (happy = save ? save.happy : 0) => GIANT_KEYS.filter(k => GIANTS[k].need <= happy);
+// Everything that unlocks, in order: { giant, key, need, D }.
+const TRACK = [...FOOD_KEYS.map(k => ({ giant: false, key: k, need: FOODS[k].need, D: FOODS[k] })), ...GIANT_KEYS.map(k => ({ giant: true, key: k, need: GIANTS[k].need, D: GIANTS[k] }))].sort((a, b) => a.need - b.need);
 
 // ---------- A food on the table ----------
 const RES = 1.5, MS = 4, FINISH = .25;
 function makeFood(kind, n, opts = {}) {
-  const D = kind === "giant" ? GIANT : FOODS[kind], spec = D.build(n);
+  const GK = kind.startsWith("giant:") ? kind.slice(6) : null, D = GK ? GIANTS[GK] : FOODS[kind], spec = D.build(n);
   const res = opts.res || RES, ms = opts.ms || MS;
   const fc = newCanvas(spec.w * res, spec.h * res), fx = fc.getContext("2d");
   fx.setTransform(res, 0, 0, res, 0, 0); spec.draw(fx);
-  const F = Object.assign(spec, { kind, n, D, fc, fx, res, ms, pos: { x: 640, y: 548 }, v: 1, vt: 1, sc: 1, age: 0, pulse: 0, sqx: 0, sqy: 0, jx: 0, jy: 0, bites: 0, giant: kind === "giant" });
+  const F = Object.assign(spec, { kind, n, D, fc, fx, res, ms, pos: { x: 640, y: 548 }, v: 1, vt: 1, sc: 1, age: 0, pulse: 0, sqx: 0, sqy: 0, jx: 0, jy: 0, bites: 0, giant: !!GK });
   F.mw = Math.ceil(F.w / ms); F.mh = Math.ceil(F.h / ms);
   F.mc = newCanvas(F.mw, F.mh); F.mx = F.mc.getContext("2d", { willReadFrequently: true });
   F.owner = new Uint8Array(F.mw * F.mh);
@@ -536,7 +677,7 @@ function biteAt(wx, wy, auto = false) {
   crumbs(wx2, wy2, colors, clamp(Math.round(spots.length / 6), 8, F.giant ? 34 : 26), F.giant ? 1.5 : 1, F.giant ? 1.6 : 1, r * k * .5);
   if (F.D.juice) drops(wx2, wy2, 6);
   const snd = F.D.snd(F, lx, ly);
-  sfx(snd, rnd(.9, 1.12));
+  sfx(snd, rnd(.9, 1.12) * (F.giant && snd !== "bigcrunch" ? .72 : 1));
   F.pulse = 1; G.shake = Math.max(G.shake, F.giant ? 5 : ["crunch", "flaky", "snap"].includes(snd) ? 2.2 : 0);
   F.bites++; if (save && screen !== "title") save.bites++;
   measure(F);
@@ -795,6 +936,12 @@ function drawPlate(F) {
     c.fillStyle = "rgba(60,30,10,.22)"; c.beginPath(); c.roundRect(x0 + 8, y0 + 14, W2, H2, 26 * k); c.fill();
     if (t === "tray") { c.fillStyle = "#cfd5da"; c.beginPath(); c.roundRect(x0, y0, W2, H2, 24 * k); c.fill(); c.fillStyle = "#f4ead2"; c.beginPath(); c.roundRect(x0 + 14 * k, y0 + 14 * k, W2 - 28 * k, H2 - 28 * k, 10 * k); c.fill(); }
     if (t === "board") { c.fillStyle = "#dba36a"; c.beginPath(); c.roundRect(x0, y0, W2, H2, 30 * k); c.fill(); c.fillStyle = "#dba36a"; c.beginPath(); c.roundRect(x0 + W2 - 10, y + -24 * k, 70 * k, 48 * k, 20 * k); c.fill(); c.fillStyle = "#b47442"; circle(c, x0 + W2 + 36 * k, y, 9 * k); c.fill(); c.strokeStyle = "rgba(120,70,30,.18)"; c.lineWidth = 3; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x0 + 20, y0 + H2 * i / 6); c.lineTo(x0 + W2 - 20, y0 + H2 * i / 6 + 6); c.stroke(); } }
+    if (t === "basket") {
+      c.fillStyle = "#d9412b"; c.beginPath(); c.roundRect(x0, y0, W2, H2, 22 * k); c.fill();
+      c.save(); c.beginPath(); c.roundRect(x0 + 12 * k, y0 + 12 * k, W2 - 24 * k, H2 - 24 * k, 10 * k); c.clip(); c.fillStyle = "#fff"; c.fill();
+      const q = 30 * k; c.fillStyle = "rgba(217,65,43,.7)"; for (let yy = 0; yy * q < H2; yy++) for (let xx = 0; xx * q < W2; xx++) if ((xx + yy) % 2) c.fillRect(x0 + xx * q, y0 + yy * q, q, q);
+      c.restore();
+    }
     if (t === "box") { c.fillStyle = "#ff9fc0"; c.beginPath(); c.roundRect(x0, y0 - 40 * k, W2, 46 * k, 10 * k); c.fill(); c.fillStyle = "#ffb8cf"; c.beginPath(); c.roundRect(x0, y0, W2, H2, 14 * k); c.fill(); c.fillStyle = "#fff0f5"; c.beginPath(); c.roundRect(x0 + 12 * k, y0 + 12 * k, W2 - 24 * k, H2 - 24 * k, 8 * k); c.fill(); }
   }
   if (F.shine > 0) { c.globalAlpha = F.shine; c.fillStyle = "#fff"; sparkleStar(c, x - w * .25, y - h * .2, 26); sparkleStar(c, x + w * .2, y + h * .1, 18); c.globalAlpha = 1; }
@@ -921,22 +1068,26 @@ function addPlayer() {
 function afterWho() { if (whoNext === "menu") setScreen("menu"); else setScreen("title"); }
 
 // ---------- Menu ----------
+let menuPage = "foods";
+function tile(id, D, open, label, start) {
+  const b = document.createElement("button");
+  b.id = id; b.className = open ? "" : "locked"; b.disabled = !open;
+  b.innerHTML = `<span class="e">${D.e}</span><span class="l">${open ? label : "🔒 💛 " + D.need}</span>`;
+  b.setAttribute("aria-label", open ? label : `${label}, locked`);
+  b.onclick = () => { sfx("click"); start(); };
+  return b;
+}
 function renderMenu() {
-  const grid = $("foodGrid"); grid.innerHTML = "";
-  for (const k of FOOD_KEYS) {
-    const D = FOODS[k], open = save.happy >= D.need, b = document.createElement("button");
-    b.id = "food_" + k; b.className = open ? "" : "locked"; b.disabled = !open;
-    b.innerHTML = `<span class="e">${D.e}</span><span>${open ? D.name : "🔒 💛 " + D.need}</span>`;
-    b.setAttribute("aria-label", open ? D.name : `${D.name}, locked`);
-    b.onclick = () => { sfx("click"); startEat(k); };
-    grid.append(b);
-  }
-  const gOpen = save.happy >= GIANT_NEED;
-  $("giantBtn").disabled = !gOpen; $("giantBtn").textContent = gOpen ? "🍪 The Giant Cookie" : `🔒 Giant Cookie: 💛 ${GIANT_NEED}`;
+  const grid = $("foodGrid"), giants = menuPage === "giants"; grid.innerHTML = "";
+  grid.classList.toggle("giants", giants);
+  if (giants) for (const k of GIANT_KEYS) { const D = GIANTS[k]; grid.append(tile("giant_" + k, D, save.happy >= D.need, "Giant " + cap(D.one), () => startGiant(k))); }
+  else for (const k of FOOD_KEYS) { const D = FOODS[k]; grid.append(tile("food_" + k, D, save.happy >= D.need, D.name, () => startEat(k))); }
+  $("menuTitle").textContent = giants ? "Giant foods!" : "What's for snack?";
+  const gOpen = unlockedGiants().length;
+  $("giantsTab").textContent = giants ? "🍽️ Regular foods" : `😮 Giant foods ${gOpen}/${GIANT_KEYS.length}`;
   $("menuStats").textContent = `💛 ${save.happy} happy guest${save.happy === 1 ? "" : "s"} · 🍽️ ${save.plates} clean plate${save.plates === 1 ? "" : "s"} · 😋 ${save.bites} bites`;
-  const next = FOOD_KEYS.map(k => FOODS[k]).find(D => D.need > save.happy);
-  $("menuTip").textContent = next ? `Make ${next.need - save.happy} more guest${next.need - save.happy === 1 ? "" : "s"} happy to unlock ${next.e} ${next.name}!`
-    : gOpen ? "Everything's unlocked. Try the Giant Cookie!" : `Make ${GIANT_NEED - save.happy} more guest${GIANT_NEED - save.happy === 1 ? "" : "s"} happy for the Giant Cookie!`;
+  const next = TRACK.find(u => u.need > save.happy), more = next && next.need - save.happy;
+  $("menuTip").textContent = next ? `Make ${more} more guest${more === 1 ? "" : "s"} happy to unlock ${next.D.e} ${next.D.name}!` : "Everything's unlocked! 🎉";
 }
 
 // ---------- Just eat ----------
@@ -998,15 +1149,14 @@ function serve() {
     return;
   }
   save.served++;
-  const ok = whole === O.leave, before = unlockedFoods().length, giantBefore = save.happy >= GIANT_NEED;
+  const ok = whole === O.leave;
   phase = "result";
   if (ok) {
     save.happy++; G.mood = "happy"; G.chewUntil = G.t + 1.6; sfx("yum"); hearts(GPOS.x, GPOS.y - 300, 9);
     $("bubble").innerHTML = `<span class="nm">${GUEST.name}:</span><span class="big">${pick(YUM)}</span>${rightHTML(O)}`;
     $("hudHappy").textContent = `💛 ${save.happy}`;
-    const now = unlockedFoods();
-    if (now.length > before) { const D = FOODS[now[now.length - 1]]; setTimeout(() => { toast(`New food! ${D.e} ${D.name}`, 3); sfx("unlock"); }, 700); }
-    else if (!giantBefore && save.happy >= GIANT_NEED) setTimeout(() => { toast("🍪 The Giant Cookie is ready!", 3.2); sfx("unlock"); }, 700);
+    const u = TRACK.find(u => u.need === save.happy);
+    if (u) setTimeout(() => { toast(u.giant ? `${u.D.e} ${u.D.name} is ready!` : `New food! ${u.D.e} ${u.D.name}`, 3.2); sfx("unlock"); }, 700);
     $("againBtn").hidden = true;
   } else {
     G.mood = "hmm"; sfx("hmm"); O.missed = true;
@@ -1018,19 +1168,23 @@ function serve() {
 }
 function tryAgain() { const O = { ...ORDER, help: true, tries: ORDER.tries + 1 }; beginOrder(O); }
 
-// ---------- The Giant Cookie ----------
-const VMIN = 860 / 2880;
-function startGiant() {
+// ---------- Giant foods ----------
+let giantKey = "cookies";
+function startGiant(key = giantKey) {
+  giantKey = key; const D = GIANTS[key];
   setScreen("giant");
-  const F = makeFood("giant", 1, { res: .8, ms: 10, biteR: 150 });
+  const F = makeFood("giant:" + key, 1, { res: .8, ms: 10, biteR: 150 });
+  F.vmin = Math.min(1500 / F.w, 860 / F.h);
   F.v = F.vt = 1; serveFood(F, { x: 800, y: 470 });
   F.age = .3; syncGiant();
+  $("gdE").textContent = D.e + "😋"; $("gdP").textContent = `A ${D.one} bigger than the screen, gone. Every last crumb.`;
+  $("giantAgain").textContent = `${D.e} Another giant one`;
   toast("It's bigger than the screen! 😮", 3);
 }
 function giantCheck() {
   const F = CUR; syncGiant();
   if (remTotal(F) < .06) { giantDone(); return; }
-  if (F.vt > VMIN + .001 && visibleLeft(F) < .3) { F.vt = Math.max(VMIN, F.vt * .62); sfx("whoosh"); toast(F.vt <= VMIN + .001 ? "There it all is. Finish it!" : "There's MORE cookie!"); }
+  if (F.vt > F.vmin + .001 && visibleLeft(F) < .3) { F.vt = Math.max(F.vmin, F.vt * .62); sfx("whoosh"); toast(F.vt <= F.vmin + .001 ? "There it all is. Finish it!" : `There's MORE ${F.D.one}!`); }
 }
 function visibleLeft(F) {
   const [l0, t0] = toLocal(F, 0, 0), [l1, t1] = toLocal(F, 1600, 900);
@@ -1039,7 +1193,7 @@ function visibleLeft(F) {
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * F.mw + i; if (!F.owner[q]) continue; base++; if (F.md[q * 4 + 3] >= 100) now++; }
   return base ? now / base : 0;
 }
-function syncGiant() { if (CUR && CUR.giant) $("giantLeft").textContent = `🍪 Eaten: ${Math.min(100, Math.round((1 - remTotal(CUR)) * 100))}%`; }
+function syncGiant() { if (CUR && CUR.giant) $("giantLeft").textContent = `${CUR.D.e} Eaten: ${Math.min(100, Math.round((1 - remTotal(CUR)) * 100))}%`; }
 function giantDone() {
   const F = CUR; F.cleared = true; finishPart(F, F.parts[0], true);
   save.giant++; persist();
@@ -1055,7 +1209,7 @@ function update(dt) {
   if (F) {
     F.age += dt; F.sc = F.giant ? 1 : F.age < .45 ? .6 + .4 * easeOutBack(F.age / .45) : 1;
     F.pulse = Math.max(0, F.pulse - dt * 6);
-    const soft = ["cake", "donuts", "cupcakes", "melon"].includes(F.kind);
+    const soft = !F.giant && !!F.D.soft;
     F.sqx = soft ? .03 * F.pulse : 0; F.sqy = soft ? -.04 * F.pulse : 0;
     const j = soft ? 0 : 3 * F.pulse; F.jx = rnd(-j, j); F.jy = rnd(-j, j);
     if (F.giant) { F.v += (F.vt - F.v) * Math.min(1, dt * 3); F.biteR = F.biteR0 / F.v; }
@@ -1115,7 +1269,7 @@ function wire() {
   btn("soundBtn", () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; });
   $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
   btn("guestsBtn", startGuests);
-  btn("giantBtn", startGiant);
+  btn("giantsTab", () => { menuPage = menuPage === "giants" ? "foods" : "giants"; renderMenu(); });
   btn("freshBtn", () => startEat(eatKind));
   btn("nextFoodBtn", nextFood);
   btn("helpBtn", () => { ORDER.help = !ORDER.help; syncGuest(); });
@@ -1123,7 +1277,7 @@ function wire() {
   $("serveBtn").addEventListener("click", serve);
   btn("againBtn", tryAgain);
   btn("nextGuestBtn", nextGuest);
-  btn("giantAgain", startGiant);
+  btn("giantAgain", () => startGiant());
   btn("giantMenu", () => setScreen("menu"));
   window.addEventListener("resize", resize);
 }
@@ -1140,9 +1294,9 @@ function testSetup(name) {
   switch (a) {
     case "title": testPlayer(3); setScreen("title"); pump(2600); break;
     case "who": testPlayer(3); roster.list.push({ id: "p2", name: "Sam" }); openWho("title"); break;
-    case "menu": testPlayer(b === "all" ? 12 : 5, { plates: 7, bites: 412 }); setScreen("menu"); break;
+    case "menu": testPlayer(b === "all" ? 44 : b === "giants" ? 20 : 5, { plates: 7, bites: 412 }); menuPage = b === "giants" || c === "giants" ? "giants" : "foods"; setScreen("menu"); break;
     case "eat": testPlayer(12); startEat(b, c ? +c : undefined); pump(700); break;
-    case "bit": testPlayer(12); startEat(b, c ? +c : undefined); pump(600); for (let k = 0; k < CUR.n; k += 2) { const s = opaqueSpot(CUR, k); if (s) biteAt(s[0] + 15, s[1] - 10); pump(90); } eatPart(1); pump(300); break;
+    case "bit": testPlayer(44); startEat(b, c ? +c : undefined); pump(600); for (let k = 0; k < CUR.n; k += 2) { const s = opaqueSpot(CUR, k); if (s) biteAt(s[0] + 15, s[1] - 10); pump(90); } eatPart(1); pump(300); break;
     case "clean": testPlayer(12); startEat("pizza", 6); pump(600); for (let k = 0; k < 6; k++) eatPart(k); pump(500); break;
     case "guest": {
       testPlayer(b === "eq" || b === "eat" ? 9 : 0); setScreen("guest"); GUEST = GUESTS[c ? +c : 0];
@@ -1156,10 +1310,12 @@ function testSetup(name) {
     }
     case "unlock": testPlayer(0); setScreen("guest"); GUEST = GUESTS[3]; beginOrder({ kind: "cake", n: 4, num: 1, den: 4, phr: "leave", leave: 1, help: false, tries: 0 }); pump(600); eatDownTo(1); serve(); pump(900); break;
     case "giant": {
-      testPlayer(12); startGiant(); pump(600);
+      testPlayer(12); startGiant("cookies"); pump(600);
       if (b === "mid" || b === "done") { for (let n = 0; n < 600 && screen === "giant" && (b === "done" || CUR.vt > .99); n++) { const s = giantSpot(); if (!s) break; biteAt(s[0], s[1]); pump(60); } pump(b === "done" ? 1600 : 900); }
       break;
     }
+    // A giant food with a few bites out of the middle; "zoom" shows all of it.
+    case "gx": { testPlayer(44); startGiant(b); pump(600); for (let n = 0; n < 6; n++) { const s = giantSpot(); if (!s) break; biteAt(s[0], s[1]); pump(60); } if (c === "zoom") CUR.v = CUR.vt = CUR.vmin; pump(400); break; }
     default: setScreen("title");
   }
 }
@@ -1181,7 +1337,7 @@ async function renderSound(name) {
 if (DEBUG) {
   window.__cr = {
     get screen() { return screen; }, get phase() { return phase; }, get F() { return CUR; }, get O() { return ORDER; }, get save() { return save; }, get me() { return me; }, get P() { return P; }, get GUEST() { return GUEST; },
-    FOODS, FOOD_KEYS, GIANT_NEED, SND, SFXLOG, VMIN, pump, testSetup, biteAt, opaqueSpot, eatPart, eatDownTo, giantSpot, serve, makeFood, makeOrder, orderOptions, tierFor, counts, remTotal, visibleLeft, renderSound, setScreen, startEat, startGuests, beginOrder, unlockedFoods,
+    FOODS, FOOD_KEYS, GIANTS, GIANT_KEYS, TRACK, SND, SFXLOG, pump, startGiant, unlockedGiants, testSetup, biteAt, opaqueSpot, eatPart, eatDownTo, giantSpot, serve, makeFood, makeOrder, orderOptions, tierFor, counts, remTotal, visibleLeft, renderSound, setScreen, startEat, startGuests, beginOrder, unlockedFoods,
     freeze(on) { rafOn = !on; }, toScreen: (x, y) => [OX + x * S, OY + y * S],
   };
 }

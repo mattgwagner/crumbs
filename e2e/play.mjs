@@ -42,7 +42,10 @@ const SHOTS = ["title", "who", "menu", "menu-all", "eat-pizza-8", "bit-pizza-8",
   // v2: new foods, the giants page and every giant food
   "menu-giants", "menu-all-giants", "eat-tacos-6", "bit-tacos-8", "bit-pancakes-6", "bit-pancakes-8", "eat-sandwich-6", "bit-sandwich-9", "bit-sandwich-4", "bit-nuggets-12",
   "bit-nuggets-6", "bit-berries-10", "bit-berries-6", "bit-pumpkin-8", "bit-pumpkin-4",
-  ...["pizza", "cake", "choc", "melon", "donuts", "cupcakes", "pie", "sushi", "tacos", "pancakes", "sandwich", "nuggets", "berries", "pumpkin"].flatMap(k => ["gx-" + k, "gx-" + k + "-zoom"])];
+  ...["pizza", "cake", "choc", "melon", "donuts", "cupcakes", "pie", "sushi", "tacos", "pancakes", "sandwich", "nuggets", "berries", "pumpkin"].flatMap(k => ["gx-" + k, "gx-" + k + "-zoom"]),
+  // v3: every visiting guest at the table, plus the hmm and happy moods on two of them
+  ...["grumble", "clonk", "crooner", "wedge", "mortimer", "boo", "gloop", "hoot", "biscuit", "rummage", "mumbles", "yeti", "ginger", "waddles", "mccookee"].map(k => "visit-" + k),
+  "visit-clonk-hmm", "visit-clonk-happy", "visit-mccookee-hmm", "visit-waddles-happy", "menu-met"];
 
 try {
   for (const [vp, tag] of [[{ width: 1920, height: 1080 }, ""], [{ width: 1366, height: 768 }, "1366-"]]) {

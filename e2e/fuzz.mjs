@@ -2,7 +2,7 @@
 // Who am I?, bites with real mouse clicks (single, hold-to-munch, a miss), a clean plate, a nibbled serve, a right and a wrong
 // guest, every guest through the whole unlock track (new foods and giant foods in order), each food's bite sound, the giant
 // cookie zooming out to the end, every other giant food eaten to the end, a reload that keeps progress, and a save from
-// before v2 that keeps everything it had. No console errors.
+// before v2 that keeps everything it had and meets the 15 visiting guests first (v3). No console errors.
 // Usage: node e2e/fuzz.mjs
 import { launch, pageUrl } from "./pw.mjs";
 
@@ -82,6 +82,17 @@ try {
   });
   ok(!orders.bad.length, orders.bad.join("\n"));
   ok(orders.seen.eat > 100 && orders.seen.eq > 300, "tier 2 mixes in eat orders and simpler fractions: " + JSON.stringify(orders.seen));
+
+  step = "audit visiting guests";
+  // Each one stands at the table: under the speech bubble (world y 345), on the table, right of the plate, big enough to read.
+  for (const g of await ev(() => __cr.GUESTS.filter(g => g.draw).map(g => ({ id: g.id, ...__cr.visitorBox(g) })))) {
+    ok(g.x1 > 0, `${g.id}: draws something`);
+    ok(g.y0 >= 380, `${g.id}: clears the speech bubble (top ${g.y0})`);
+    ok(g.y1 <= 760, `${g.id}: stands on the table (bottom ${g.y1})`);
+    ok(g.x0 >= 1000 && g.x1 <= 1590, `${g.id}: stays right of the plate and on screen (${g.x0}–${g.x1})`);
+    ok(g.y1 - g.y0 >= 180, `${g.id}: big enough to read (${g.y1 - g.y0}px)`);
+  }
+  ok(await ev(() => __cr.GUESTS.length) === 21 && await ev(() => new Set(__cr.GUESTS.map(g => g.id)).size) === 21, "21 guests, ids unique");
 
   step = "sounds";
   const names = await ev(() => Object.keys(__cr.SND));
@@ -281,6 +292,16 @@ try {
   await click("giant_cookies"); await pump(400);
   ok(await screen() === "giant", "old save: the Giant Cookie still plays");
   ok(await ev(() => __cr.save.giant === 3 && __cr.save.served === 19), "old save: counters intact");
+
+  step = "a save from before v3 meets the visitors first";
+  ok((await page.textContent("#menuStats")).includes("met 6/21"), "an old save has met the first six: " + await page.textContent("#menuStats"));
+  await ev(() => __cr.startGuests());
+  const seen = [];
+  for (let i = 0; i < 15; i++) { if (i) await ev(() => __cr.nextGuest()); seen.push(await ev(() => __cr.GUEST.id)); }
+  ok(new Set(seen).size === 15 && seen.every(id => !["gobble", "nibbles", "bruno", "pip", "ziggy", "duchess"].includes(id)), "the 15 visitors come first, once each: " + seen.join(","));
+  ok(await ev(() => __cr.save.met.length) === 21, "all 21 met");
+  for (let i = 0; i < 12; i++) await ev(() => __cr.nextGuest());
+  ok(await ev(() => __cr.save.met.length) === 21, "after that the rotation is the whole table");
 
   ok(!errors.length, "console errors:\n" + errors.join("\n"));
   console.log("fuzz: ok");

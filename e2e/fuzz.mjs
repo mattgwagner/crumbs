@@ -49,7 +49,10 @@ try {
   step = "audit giants";
   const gaudit = await ev(() => {
     const bad = [], { GIANTS, GIANT_KEYS, FOOD_KEYS, TRACK } = __cr;
-    if (GIANT_KEYS.length !== FOOD_KEYS.length || FOOD_KEYS.some(k => !GIANTS[k])) bad.push("a giant for every food: " + GIANT_KEYS.join());
+    const only = GIANT_KEYS.filter(k => GIANTS[k].only);
+    if (GIANT_KEYS.length - only.length !== FOOD_KEYS.length || FOOD_KEYS.some(k => !GIANTS[k] || GIANTS[k].only)) bad.push("a giant for every food: " + GIANT_KEYS.join());
+    if (only.join() !== "burger,cone,pretzel,lolly,waffle,hotdog") bad.push("six giant-only foods, in order: " + only.join());
+    for (const k of only) if (__cr.FOODS[k] || GIANTS[k].need <= 44) bad.push(`${k}: giant-only, after the Giant Pumpkin Roll (${GIANTS[k].need})`);
     if (GIANTS.cookies.need !== 12) bad.push("the Giant Cookie stays at 12: " + GIANTS.cookies.need);
     const gn = GIANT_KEYS.map(k => GIANTS[k].need);
     for (let i = 1; i < gn.length; i++) if (gn[i] - gn[i - 1] < 2 || gn[i] - gn[i - 1] > 3) bad.push(`giants come every 2-3 guests: ${gn.join()}`);
@@ -63,6 +66,12 @@ try {
       if (F.w * vmin > 1501 || F.h * vmin > 861) bad.push(`${k}: zooms out to fit`);
       if (F.parts[0].base < 1500) bad.push(`${k}: mostly food (${F.parts[0].base} cells)`);
     }
+    // Giant-only foods sound like the part you bite: [x, y, sound] in each food's own drawing units.
+    const ZONES = { burger: [[1500, 600, "toasty"], [1500, 1200, "crispy"], [1500, 1700, "chomp"], [1500, 2100, "toasty"]], cone: [[1000, 900, "creamy"], [1000, 2400, "crunch"]],
+      pretzel: [[1500, 2300, "chew"]], lolly: [[1350, 1300, "crack"], [1350, 2600, "crack"], [1350, 3000, "snap"]], waffle: [[1450, 1450, "fluffy"], [1450, 150, "crispy"]], hotdog: [[1750, 800, "chomp"], [1750, 1200, "soft"], [100, 800, "soft"]] };
+    for (const [k, zs] of Object.entries(ZONES)) for (const [x, y, want] of zs) { const got = GIANTS[k].snd(null, x, y); if (got !== want) bad.push(`${k} at ${x},${y}: sounds like ${got}, not ${want}`); }
+    // Salt sits on the pretzel: the middle of each loop's hole stays empty.
+    { const F = __cr.makeFood("giant:pretzel", 1, { res: .8, ms: 10, biteR: 150 }); for (const [x, y] of [[700, 1450], [2300, 1450], [1500, 1000]]) { const q = Math.floor(y / F.ms) * F.mw + Math.floor(x / F.ms); if (F.md[q * 4 + 3] >= 100) bad.push(`pretzel: food in a hole at ${x},${y}`); } }
     return bad;
   });
   ok(!gaudit.length, gaudit.join("\n"));
@@ -114,7 +123,7 @@ try {
   ok(!(await page.isDisabled("#food_cake")), "cake is open at the start");
   await click("giantsTab");
   ok(await page.isDisabled("#giant_cookies"), "the giant cookie is locked");
-  ok(await page.locator("#foodGrid button").count() === 15, "the giants page lists every giant");
+  ok(await page.locator("#foodGrid button").count() === 21, "the giants page lists every giant");
   await click("giantsTab");
   ok(await page.isDisabled("#food_tacos"), "tacos are locked at the start");
 
@@ -192,7 +201,7 @@ try {
 
   step = "guests: the whole unlock track";
   const unlockOrder = [], toasts = [];
-  for (let n = 0; n < 80 && await ev(() => __cr.save.happy) < 44; n++) {
+  for (let n = 0; n < 80 && await ev(() => __cr.save.happy) < 56; n++) {
     const before = await ev(() => [...__cr.unlockedFoods(), ...__cr.unlockedGiants().map(k => "giant " + k)]);
     await ev(() => __cr.eatDownTo(__cr.O.leave));
     await click("serveBtn");
@@ -202,8 +211,8 @@ try {
     if (fresh.length) { unlockOrder.push(fresh[0]); await page.waitForTimeout(800); toasts.push(await page.textContent("#toast")); }
     await click("nextGuestBtn"); await pump(500);
   }
-  ok(await ev(() => __cr.save.happy) === 44, "forty-four happy guests");
-  const wantOrder = "melon,donuts,cupcakes,pie,sushi,tacos,giant cookies,pancakes,giant pizza,sandwich,giant cake,nuggets,giant choc,berries,giant melon,pumpkin,giant donuts,giant cupcakes,giant pie,giant sushi,giant tacos,giant pancakes,giant sandwich,giant nuggets,giant berries,giant pumpkin";
+  ok(await ev(() => __cr.save.happy) === 56, "fifty-six happy guests");
+  const wantOrder = "melon,donuts,cupcakes,pie,sushi,tacos,giant cookies,pancakes,giant pizza,sandwich,giant cake,nuggets,giant choc,berries,giant melon,pumpkin,giant donuts,giant cupcakes,giant pie,giant sushi,giant tacos,giant pancakes,giant sandwich,giant nuggets,giant berries,giant pumpkin,giant burger,giant cone,giant pretzel,giant lolly,giant waffle,giant hotdog";
   ok(unlockOrder.join() === wantOrder, "unlocks come in order: " + unlockOrder.join());
   ok(toasts[6].includes("The Giant Cookie is ready") && toasts[5].includes("New food! 🌮 Tacos"), "unlock toasts: " + toasts.slice(4, 8).join(" | "));
   const pool = await ev(() => { const r = new Set(); for (let i = 0; i < 200; i++) { __cr.startGuests(); r.add(__cr.O.kind); } return [...r]; });
@@ -239,7 +248,7 @@ try {
   }
   ok(vs.size >= 3, "it zooms out in steps: " + [...vs].join(" "));
   ok(Math.min(...vs) <= await ev(() => __cr.F.vmin + .001), "until all of it fits");
-  await page.waitForTimeout(1600);
+  await page.waitForFunction(() => __cr.screen === "giantDone", null, { timeout: 5000 }).catch(() => { });
   ok(await screen() === "giantDone", "eating it all wins");
   ok(await ev(() => __cr.save.giant) === 1, "and counts");
 
@@ -252,7 +261,7 @@ try {
     ok(await screen() === "giant" && await ev(() => __cr.F.kind) === "giant:" + k, `${k}: the giant starts`);
     const s = await ev(() => { const s = __cr.giantSpot(); return __cr.toScreen(s[0], s[1]); });
     await page.mouse.click(s[0], s[1]); await pump(100);
-    const want = await ev(k => __cr.FOODS[k].snd(__cr.F, __cr.F.cx, __cr.F.cy), k), log = await ev(() => __cr.SFXLOG.slice(-3));
+    const want = await ev(k => __cr.GIANTS[k].snd(__cr.F, __cr.F.cx, __cr.F.cy), k), log = await ev(() => __cr.SFXLOG.slice(-3));
     ok(log.includes(want) || (k === "pizza" && log.some(x => ["crunch", "cheesy"].includes(x))), `${k}: a giant bite sounds like ${want}: ${log.join()}`);
     let zooms = new Set();
     for (let n = 0; n < 900 && await screen() === "giant"; n++) {
@@ -261,17 +270,18 @@ try {
       if (done) break;
     }
     ok(zooms.size >= 2, `${k}: it zooms out: ${[...zooms].join(" ")}`);
-    await page.waitForTimeout(1500);
+    // The win card follows the last bite by 1.3 s; wait for it rather than a fixed sleep that loses under load.
+    await page.waitForFunction(() => __cr.screen === "giantDone", null, { timeout: 5000 }).catch(() => { });
     ok(await screen() === "giantDone", `${k}: eating it all wins`);
     ok((await page.textContent("#gdP")).includes(await ev(k => __cr.GIANTS[k].one, k)), `${k}: the win card names it`);
   }
-  ok(await ev(() => __cr.save.giant) === 15, "every giant counts");
+  ok(await ev(() => __cr.save.giant) === 21, "every giant counts");
 
   step = "reload keeps progress";
   await page.goto(pageUrl("?debug&test&freeze")); await page.waitForFunction(() => window.__cr);
   await click("playBtn");
   ok(await screen() === "menu", "the same player goes straight to the menu");
-  ok((await page.textContent("#menuStats")).includes("44 happy guests"), "progress is kept: " + await page.textContent("#menuStats"));
+  ok((await page.textContent("#menuStats")).includes("56 happy guests"), "progress is kept: " + await page.textContent("#menuStats"));
 
   step = "a save from before v2";
   // v1 shape: the same keys, no new fields. Everything it had stays open; new unlocks show up at its count.

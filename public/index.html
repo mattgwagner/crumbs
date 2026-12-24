@@ -47,7 +47,9 @@ button.glow{animation:glow 1s infinite alternate}
 #foodGrid button.locked .e{filter:grayscale(1);opacity:.45}
 #foodGrid button.locked{color:#a58866}
 #foodGrid button .l{white-space:normal;line-height:1.1}
-#foodGrid.giants button .e{font-size:calc(var(--s)*66px);line-height:1}
+#foodGrid.giants{grid-template-columns:repeat(7,1fr)}
+#foodGrid.giants button{font-size:calc(var(--s)*19px)}
+#foodGrid.giants button .e{font-size:calc(var(--s)*58px);line-height:1}
 #bubble{position:absolute;background:#fff;border:calc(var(--s)*5px) solid var(--ink);border-radius:calc(var(--s)*28px);padding:calc(var(--s)*14px) calc(var(--s)*22px);font-size:calc(var(--s)*26px);font-weight:800;line-height:1.3;text-align:center;box-shadow:0 8px 24px #0003}
 #bubble::after{content:"";position:absolute;bottom:calc(var(--s)*-30px);left:52%;border:calc(var(--s)*15px) solid transparent;border-top:calc(var(--s)*22px) solid var(--ink)}
 #bubble .nm{font-size:.8em;color:#b0703a;display:block}
@@ -273,6 +275,19 @@ const SND = {
     SND.squish(a, o, t, p * .85, .8);
     nz(a, o, t + .17, .04, { f: 1400 * p, Q: 3, vol: .2, att: .005 });
     nz(a, o, t + .22, .04, { f: 1150 * p, Q: 3, vol: .15, att: .005 });
+  },
+  // Hard candy: a glassy crack, then a few sharp shards.
+  crack(a, o, t, p = 1) {
+    nz(a, o, t, .02, { type: "highpass", f: 3200, vol: .55, att: .001 });
+    os(a, o, t, .09, 3300 * p, { type: "triangle", f2: 2500 * p, vol: .08, att: .001 });
+    for (let k = 0; k < 4; k++) nz(a, o, t + .03 + k * rnd(.018, .03), .018, { f: rnd(3800, 6500) * p, Q: 4, vol: rnd(.14, .24), att: .001 });
+    os(a, o, t, .05, 200 * p, { f2: 110, vol: .1 });
+  },
+  // A big meaty bite: a toasty crust, then a deep thump and a juicy squish.
+  chomp(a, o, t, p = 1) {
+    for (let k = 0; k < 3; k++) nz(a, o, t + k * .02, .03, { f: rnd(1600, 3200) * p, Q: 1.2, vol: rnd(.25, .38) });
+    os(a, o, t + .03, .14, 120 * p, { f2: 55, vol: .22, att: .01 });
+    SND.squish(a, o, t + .06, p * .9, .7);
   },
   bigcrunch(a, o, t, p = 1) { SND.crunch(a, o, t, .8 * p); SND.crunch(a, o, t + .07, .68 * p); os(a, o, t, .12, 90, { f2: 45, vol: .28 }); },
   gulp(a, o, t, p = 1) { os(a, o, t, .14, 380 * p, { f2: 150, vol: .2, att: .01 }); nz(a, o, t, .1, { type: "lowpass", f: 500, vol: .1 }); },
@@ -562,7 +577,8 @@ const FOODS = {
 };
 const FOOD_KEYS = Object.keys(FOODS);
 const cap = s => s.replace(/\b\w/g, m => m.toUpperCase());
-// A giant version of every food. The Giant Cookie came first (12); the rest follow every two or three happy guests.
+// A giant version of every food. The Giant Cookie came first (12); the rest follow every two or three happy guests,
+// and the giant-only foods (burger and friends, below) carry on from 46.
 const GIANT_NEEDS = { cookies: 12, pizza: 14, cake: 17, choc: 20, melon: 23, donuts: 26, cupcakes: 28, pie: 30, sushi: 32, tacos: 34, pancakes: 36, sandwich: 38, nuggets: 40, berries: 42, pumpkin: 44 };
 const GIANTS = {};
 for (const k of FOOD_KEYS) {
@@ -580,6 +596,141 @@ for (const k of FOOD_KEYS) {
 Object.assign(GIANTS.cookies, {
   snd: () => "bigcrunch",
   build() { const R = 1360, pad = 40, w = 2 * (R + pad); return { w, h: w, cx: w / 2, cy: w / 2, R, parts: [{ path: circPath(w / 2, w / 2, R * 1.08), c: { x: w / 2, y: w / 2 }, area: Math.PI * R * R }], draw: c => drawCookie(c, w / 2, w / 2, R) }; },
+});
+// Giant-only foods: too big to share out in fractions, so they never come to the table as a regular plate.
+// Each is drawn at giant size in its own coordinates, one piece, and unlocks after the Giant Pumpkin Roll.
+function giantOnly(key, o) {
+  const { w, h } = o, p = new Path2D(); p.rect(0, 0, w, h);
+  GIANTS[key] = Object.assign({ key, only: true, name: "The Giant " + cap(o.one), word: "the giant " + o.one, piece: [o.one, o.one + "s"], plate: "none" }, o,
+    { build: () => ({ w, h, cx: w / 2, cy: h / 2, R: Math.min(w, h) / 2, parts: [{ path: p, c: { x: w / 2, y: h / 2 }, area: w * h }], draw: o.draw }) });
+}
+function band(c, y0, y1, x0, x1, r, stops) { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); c.beginPath(); c.roundRect(x0, y0, x1 - x0, y1 - y0, r); c.fillStyle = g; c.fill(); }
+function wavy(c, x0, x1, y, amp, step) { const n = Math.round(Math.abs(x1 - x0) / step); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; c.lineTo(x, y + (i % 2 ? amp : -amp) + rnd(-amp * .3, amp * .3)); } }
+giantOnly("burger", {
+  one: "burger", e: "🍔", need: 46, rim: "#f4dcab", w: 3000, h: 2500,
+  snd: (F, lx, ly) => ly < 1130 || ly > 1880 ? "toasty" : ly < 1300 ? "crispy" : "chomp",
+  draw(c) {
+    band(c, 1850, 2300, 260, 2740, 230, [[0, "#f6c983"], [.4, "#e4a456"], [1, "#b8742f"]]); // bottom bun
+    c.fillStyle = "rgba(255,240,200,.35)"; c.fillRect(300, 1860, 2400, 40);
+    band(c, 1460, 1930, 170, 2830, 230, [[0, "#7a4026"], [.5, "#5b2c19"], [1, "#43200f"]]); // patty
+    for (let i = 0; i < 260; i++) { c.fillStyle = Math.random() < .5 ? "rgba(30,12,5,.35)" : "rgba(150,85,50,.3)"; c.beginPath(); c.ellipse(rnd(260, 2740), rnd(1500, 1890), rnd(10, 30), rnd(6, 14), rnd(0, 3), 0, TAU); c.fill(); }
+    c.strokeStyle = "rgba(25,10,4,.45)"; c.lineWidth = 26; for (let x = 520; x < 2600; x += 330) { c.beginPath(); c.moveTo(x, 1520); c.lineTo(x + 140, 1880); c.stroke(); }
+    c.beginPath(); c.moveTo(200, 1360); c.lineTo(2800, 1360); c.lineTo(2800, 1480); // cheese, with drips
+    for (let x = 2800; x >= 330; x -= 130) { const d = Math.random() < .35 ? rnd(140, 300) : rnd(20, 60); c.lineTo(x, 1480); c.quadraticCurveTo(x - 30, 1480 + d, x - 65, 1480 + d); c.quadraticCurveTo(x - 100, 1480 + d, x - 130, 1480); }
+    c.closePath(); c.fillStyle = "#ffc21a"; c.fill(); c.strokeStyle = "#e09a00"; c.lineWidth = 8; c.stroke();
+    band(c, 1250, 1390, 280, 2720, 70, [[0, "#f0473a"], [1, "#b8201a"]]); // tomato
+    c.fillStyle = "rgba(255,220,180,.45)"; for (let x = 420; x < 2650; x += 300) { c.beginPath(); c.ellipse(x, 1320, 46, 22, 0, 0, TAU); c.fill(); }
+    c.beginPath(); c.moveTo(130, 1150); wavy(c, 130, 2870, 1110, 40, 90); wavy(c, 2870, 130, 1300, 55, 110); c.closePath(); // lettuce
+    c.fillStyle = "#58b947"; c.fill(); c.strokeStyle = "#2f8a2c"; c.lineWidth = 10; c.stroke();
+    c.strokeStyle = "rgba(220,255,200,.5)"; c.lineWidth = 8; for (let x = 260; x < 2800; x += 210) { c.beginPath(); c.moveTo(x, 1150); c.quadraticCurveTo(x + 60, 1200, x + 20, 1270); c.stroke(); }
+    c.beginPath(); c.moveTo(160, 1150); c.bezierCurveTo(140, 520, 700, 120, 1500, 120); c.bezierCurveTo(2300, 120, 2860, 520, 2840, 1150); c.closePath(); // top bun
+    c.fillStyle = radial(c, 1200, 420, 80, 1700, [[0, "#ffd99a"], [.45, "#eba653"], [1, "#b46a28"]]); c.fill();
+    c.strokeStyle = "rgba(120,60,20,.35)"; c.lineWidth = 12; c.stroke();
+    for (let i = 0; i < 150; i++) { const x = rnd(380, 2620), y = rnd(230, 1000), dx = (x - 1500) / 1350, top = 1150 - (1150 - 120) * Math.sqrt(Math.max(0, 1 - dx * dx)); if (y < top + 50) continue;
+      c.save(); c.translate(x, y); c.rotate(rnd(-.8, .8)); c.beginPath(); c.ellipse(0, 0, 24, 12, 0, 0, TAU); c.fillStyle = "#fff4d6"; c.fill(); c.strokeStyle = "rgba(150,100,40,.4)"; c.lineWidth = 3; c.stroke(); c.restore(); }
+  },
+});
+giantOnly("cone", {
+  one: "ice cream cone", e: "🍦", need: 48, rim: "#fff2dc", w: 2000, h: 3300,
+  snd: (F, lx, ly) => ly > 1740 ? "crunch" : "creamy",
+  draw(c) {
+    c.beginPath(); c.moveTo(260, 1700); c.lineTo(1740, 1700); c.lineTo(1000, 3220); c.closePath(); // cone
+    c.fillStyle = (() => { const g = c.createLinearGradient(260, 0, 1740, 0); g.addColorStop(0, "#c98a3d"); g.addColorStop(.5, "#e9b060"); g.addColorStop(1, "#b8772f"); return g; })(); c.fill();
+    c.save(); c.clip(); c.strokeStyle = "rgba(130,70,20,.55)"; c.lineWidth = 22;
+    for (let k = -14; k <= 14; k++) { c.beginPath(); c.moveTo(1000 + k * 170 - 1600, 1500); c.lineTo(1000 + k * 170 + 1600, 1500 + 3200); c.stroke(); c.beginPath(); c.moveTo(1000 + k * 170 + 1600, 1500); c.lineTo(1000 + k * 170 - 1600, 1500 + 3200); c.stroke(); }
+    c.restore();
+    band(c, 1620, 1800, 200, 1800, 60, [[0, "#f2c67e"], [1, "#c88a3e"]]); // cone rim
+    const scoop = (x, y, r, col, dk, dy) => { // a scoop with a drippy skirt
+      c.beginPath(); c.arc(x, y, r, Math.PI * .95, Math.PI * .05);
+      for (let a = .05; a <= .95; a += .06) { const px = x + Math.cos(Math.PI * a) * r * 1.02, d = Math.random() < .3 ? rnd(80, 160) : rnd(15, 45); c.lineTo(px, y + Math.sin(Math.PI * a) * r * .25 + d * dy); }
+      c.closePath(); c.fillStyle = radial(c, x - r * .3, y - r * .35, r * .05, r * 1.1, [[0, "#fff"], [.18, col], [1, dk]]); c.fill();
+    };
+    scoop(1000, 1460, 720, "#7a4a2a", "#4f2c16", 1); // chocolate
+    scoop(1000, 980, 640, "#fff4d8", "#e8d3a6", 1); // vanilla
+    scoop(1000, 520, 540, "#ff9ec3", "#e0608f", 1); // strawberry
+    for (let i = 0; i < 160; i++) { const a = rnd(Math.PI * 1.05, Math.PI * 1.95), r = Math.sqrt(Math.random()) * 500, x = 1000 + Math.cos(a) * r, y = 520 + Math.sin(a) * r * .95; // sprinkles
+      c.save(); c.translate(x, y); c.rotate(rnd(0, TAU)); c.fillStyle = pick(["#ff6b6b", "#ffd43b", "#69db7c", "#4dabf7", "#cc5de8", "#fff"]); c.beginPath(); c.roundRect(-22, -7, 44, 14, 7); c.fill(); c.restore(); }
+    circle(c, 1000, 120, 100); c.fillStyle = radial(c, 965, 85, 8, 110, [[0, "#ff8a8a"], [1, "#b3101e"]]); c.fill(); // cherry
+    c.strokeStyle = "#5a7a2a"; c.lineWidth = 16; c.beginPath(); c.moveTo(1010, 30); c.quadraticCurveTo(1040, -10, 1110, 20); c.stroke();
+  },
+});
+giantOnly("pretzel", {
+  one: "pretzel", e: "🥨", need: 50, rim: "#f6d79a", w: 3000, h: 2700,
+  snd: () => "chew",
+  draw(c) {
+    const path = new Path2D();
+    path.moveTo(820, 2330); path.bezierCurveTo(1250, 1900, 1750, 1500, 1980, 1060); // left end up across the middle
+    path.bezierCurveTo(2250, 500, 2050, 260, 1750, 300); path.bezierCurveTo(1500, 330, 1500, 520, 1500, 640); // over the right lobe top
+    path.bezierCurveTo(1500, 520, 1500, 330, 1250, 300); path.bezierCurveTo(950, 260, 750, 500, 1020, 1060); // over the left lobe top
+    path.bezierCurveTo(1250, 1500, 1750, 1900, 2180, 2330); // down across to the right end
+    const outer = new Path2D(); // the big round bottom of the loop
+    outer.moveTo(1020, 1060); outer.bezierCurveTo(500, 400, 150, 1300, 420, 1900); outer.bezierCurveTo(700, 2550, 2300, 2550, 2580, 1900); outer.bezierCurveTo(2850, 1300, 2500, 400, 1980, 1060);
+    c.lineCap = c.lineJoin = "round";
+    for (const P of [outer, path]) {
+      c.strokeStyle = "#7a3f12"; c.lineWidth = 360; c.stroke(P);
+      c.strokeStyle = "#a95e22"; c.lineWidth = 320; c.stroke(P);
+      c.strokeStyle = "#c97a35"; c.lineWidth = 210; c.stroke(P);
+      c.strokeStyle = "rgba(255,210,150,.35)"; c.lineWidth = 70; c.stroke(P);
+    }
+    c.lineWidth = 300; const m = c.getTransform(); // isPointInStroke takes canvas pixels, not the scaled drawing's units
+    for (let i = 0; i < 700; i++) { const x = rnd(250, 2750), y = rnd(150, 2550), q = m.transformPoint({ x, y }); if (!c.isPointInStroke(path, q.x, q.y) && !c.isPointInStroke(outer, q.x, q.y)) continue; // salt
+      c.save(); c.translate(x, y); c.rotate(rnd(0, TAU)); const s = rnd(14, 28); c.fillStyle = "rgba(255,255,255,.92)"; c.beginPath(); c.moveTo(-s, -s * .6); c.lineTo(s * .7, -s); c.lineTo(s, s * .5); c.lineTo(-s * .5, s); c.closePath(); c.fill(); c.restore(); }
+  },
+});
+giantOnly("lolly", {
+  one: "lollipop", e: "🍭", need: 52, rim: "#ffe3f1", w: 2700, h: 3500,
+  snd: (F, lx, ly) => ly > 2620 ? "snap" : "crack",
+  draw(c) {
+    band(c, 2300, 3430, 1270, 1430, 60, [[0, "#ffffff"], [1, "#e5e1d8"]]); // stick
+    c.fillStyle = "rgba(0,0,0,.08)"; c.fillRect(1390, 2400, 30, 1000);
+    const cx = 1350, cy = 1350, R = 1260;
+    circle(c, cx, cy, R); c.fillStyle = "#fff"; c.fill();
+    c.save(); circle(c, cx, cy, R); c.clip(); c.lineCap = "round";
+    const cols = ["#ff4d6d", "#ffa94d", "#ffe066", "#51cf66", "#4dabf7", "#b197fc"];
+    cols.forEach((col, j) => { c.strokeStyle = col; c.lineWidth = 150; c.beginPath();
+      for (let t = 0; t <= 1; t += .002) { const a = t * TAU * 3.2 + j * TAU / cols.length, r = t * R * 1.08, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; t ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke(); });
+    c.fillStyle = radial(c, cx - R * .35, cy - R * .4, R * .05, R * 1.1, [[0, "rgba(255,255,255,.55)"], [.4, "rgba(255,255,255,.1)"], [1, "rgba(0,0,0,.15)"]]); c.fillRect(0, 0, 2700, 2700);
+    c.restore();
+    c.strokeStyle = "rgba(160,60,110,.35)"; c.lineWidth = 16; circle(c, cx, cy, R - 8); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.ellipse(cx - 560, cy - 620, 260, 110, -.7, 0, TAU); c.fill();
+  },
+});
+giantOnly("waffle", {
+  one: "waffle", e: "🧇", need: 54, rim: "#fbe2a8", w: 2900, h: 2900,
+  snd: (F, lx, ly) => Math.hypot(lx - 1450, ly - 1450) > 1150 ? "crispy" : "fluffy",
+  draw(c) {
+    const cx = 1450, cy = 1450, R = 1380;
+    blobPath(c, cx, cy, R, .01, 120); c.fillStyle = radial(c, cx - 300, cy - 300, 100, R, [[0, "#f6cf86"], [.8, "#e2a552"], [1, "#b8732e"]]); c.fill();
+    c.save(); circle(c, cx, cy, R * .9); c.clip();
+    const cell = 230, gap = 46;
+    for (let y = cy - 7 * cell; y < cy + 7 * cell; y += cell) for (let x = cx - 7 * cell; x < cx + 7 * cell; x += cell) {
+      c.beginPath(); c.roundRect(x + gap / 2, y + gap / 2, cell - gap, cell - gap, 22); c.fillStyle = "#c98838"; c.fill();
+      c.fillStyle = "rgba(120,60,15,.35)"; c.fillRect(x + gap / 2, y + gap / 2, cell - gap, 26); c.fillRect(x + gap / 2, y + gap / 2, 26, cell - gap);
+      c.fillStyle = "rgba(255,230,170,.35)"; c.fillRect(x + gap / 2, y + cell - gap / 2 - 18, cell - gap, 18);
+    }
+    c.restore();
+    c.strokeStyle = "rgba(130,70,20,.4)"; c.lineWidth = 20; circle(c, cx, cy, R * .9); c.stroke();
+    blobPath(c, cx + 30, cy, 620, .09, 60); c.fillStyle = "rgba(176,88,12,.5)"; c.fill(); // a syrup pool around the butter
+    c.strokeStyle = "rgba(150,70,8,.45)"; c.lineWidth = 14; c.stroke();
+    c.fillStyle = "rgba(255,225,170,.35)"; c.beginPath(); c.ellipse(cx - 260, cy - 330, 170, 50, -.5, 0, TAU); c.fill();
+    c.save(); c.translate(cx + 40, cy - 30); c.rotate(.12); // butter
+    c.beginPath(); c.roundRect(-230, -190, 460, 380, 60); c.fillStyle = "#fff1a8"; c.fill(); c.strokeStyle = "#e8c95a"; c.lineWidth = 12; c.stroke();
+    c.fillStyle = "rgba(255,255,255,.6)"; c.fillRect(-170, -150, 240, 50); c.restore();
+  },
+});
+giantOnly("hotdog", {
+  one: "hot dog", e: "🌭", need: 56, rim: "#f6dba8", w: 3500, h: 1600,
+  snd: (F, lx, ly) => ly > 640 && ly < 890 && lx > 220 && lx < 3280 ? "chomp" : "soft",
+  draw(c) {
+    band(c, 330, 1000, 230, 3270, 330, [[0, "#f8cd88"], [.5, "#e6a85c"], [1, "#c68339"]]); // back of the bun
+    band(c, 600, 1000, 60, 3440, 200, [[0, "#c8503a"], [.4, "#a8341f"], [1, "#6e1f10"]]); // sausage
+    c.fillStyle = "rgba(255,210,190,.4)"; c.beginPath(); c.roundRect(200, 650, 3100, 60, 30); c.fill();
+    c.strokeStyle = "#ffd21f"; c.lineWidth = 46; c.lineCap = c.lineJoin = "round"; c.beginPath(); // mustard
+    for (let x = 360, n = 0; x <= 3140; x += 160, n++) n ? c.lineTo(x, n % 2 ? 690 : 900) : c.moveTo(x, 800); c.stroke();
+    band(c, 880, 1420, 200, 3300, 330, [[0, "#ffd894"], [.35, "#eaa65a"], [1, "#b8732e"]]); // front of the bun
+    c.fillStyle = "rgba(255,240,200,.4)"; c.beginPath(); c.ellipse(1750, 960, 1350, 40, 0, 0, TAU); c.fill();
+  },
 });
 const GIANT_KEYS = Object.keys(GIANTS).sort((a, b) => GIANTS[a].need - GIANTS[b].need);
 const unlockedFoods = (happy = save ? save.happy : 0) => FOOD_KEYS.filter(k => FOODS[k].need <= happy);
@@ -1221,7 +1372,7 @@ function startGiant(key = giantKey) {
   F.vmin = Math.min(1500 / F.w, 860 / F.h);
   F.v = F.vt = 1; serveFood(F, { x: 800, y: 470 });
   F.age = .3; syncGiant();
-  $("gdE").textContent = D.e + "😋"; $("gdP").textContent = `A ${D.one} bigger than the screen, gone. Every last crumb.`;
+  $("gdE").textContent = D.e + "😋"; $("gdP").textContent = `${/^[aeiou]/.test(D.one) ? "An" : "A"} ${D.one} bigger than the screen, gone. Every last crumb.`;
   $("giantAgain").textContent = `${D.e} Another giant one`;
   toast("It's bigger than the screen! 😮", 3);
 }
@@ -1338,7 +1489,7 @@ function testSetup(name) {
   switch (a) {
     case "title": testPlayer(3); setScreen("title"); pump(2600); break;
     case "who": testPlayer(3); roster.list.push({ id: "p2", name: "Sam" }); openWho("title"); break;
-    case "menu": testPlayer(b === "all" || b === "met" ? 44 : b === "giants" ? 20 : 5, { plates: 7, bites: 412, ...(b === "met" ? { met: [...FIRST_GUESTS, "clonk", "boo", "yeti"] } : {}) }); menuPage = b === "giants" || c === "giants" ? "giants" : "foods"; setScreen("menu"); break;
+    case "menu": testPlayer(b === "all" || b === "met" ? 56 : b === "giants" ? 20 : 5, { plates: 7, bites: 412, ...(b === "met" ? { met: [...FIRST_GUESTS, "clonk", "boo", "yeti"] } : {}) }); menuPage = b === "giants" || c === "giants" ? "giants" : "foods"; setScreen("menu"); break;
     case "eat": testPlayer(12); startEat(b, c ? +c : undefined); pump(700); break;
     case "bit": testPlayer(44); startEat(b, c ? +c : undefined); pump(600); for (let k = 0; k < CUR.n; k += 2) { const s = opaqueSpot(CUR, k); if (s) biteAt(s[0] + 15, s[1] - 10); pump(90); } eatPart(1); pump(300); break;
     case "clean": testPlayer(12); startEat("pizza", 6); pump(600); for (let k = 0; k < 6; k++) eatPart(k); pump(500); break;
@@ -1368,7 +1519,7 @@ function testSetup(name) {
       break;
     }
     // A giant food with a few bites out of the middle; "zoom" shows all of it.
-    case "gx": { testPlayer(44); startGiant(b); pump(600); for (let n = 0; n < 6; n++) { const s = giantSpot(); if (!s) break; biteAt(s[0], s[1]); pump(60); } if (c === "zoom") CUR.v = CUR.vt = CUR.vmin; pump(400); break; }
+    case "gx": { testPlayer(56); startGiant(b); pump(600); for (let n = 0; n < 6; n++) { const s = giantSpot(); if (!s) break; biteAt(s[0], s[1]); pump(60); } if (c === "zoom") CUR.v = CUR.vt = CUR.vmin; pump(400); break; }
     default: setScreen("title");
   }
 }
